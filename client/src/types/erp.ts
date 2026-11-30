@@ -217,6 +217,7 @@ export interface SalesOrder {
   deliveryDate: string;
   productId: string;
   productName: string;
+  packagingMaterial?: string;
   hsnCode?: string;
   quantityMT: number;
   ratePerMT: number;

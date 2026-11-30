@@ -39,8 +39,10 @@ export const QuickAddModal: React.FC = () => {
   // Form states
   const [soCustomer, setSoCustomer] = useState('');
   const [soProduct, setSoProduct] = useState('');
+  const [soPackaging, setSoPackaging] = useState('');
   const [soQuantity, setSoQuantity] = useState<number | ''>('');
   const [soRate, setSoRate] = useState<number | ''>('');
+  const [soAmountWithoutGst, setSoAmountWithoutGst] = useState<number | ''>('');
   const [useCgstSgst, setUseCgstSgst] = useState(true);
   const [cgstSgstRate, setCgstSgstRate] = useState<number>(2.5); // 2.5% each (5% total) or 9% each (18% total)
   const [useIgst, setUseIgst] = useState(false);
@@ -49,8 +51,38 @@ export const QuickAddModal: React.FC = () => {
   const selectedSoCustomer = customers.find(c => c.id === soCustomer) || null;
   const selectedSoProduct = products.find(p => p.id === soProduct) || null;
 
-  // Auto-calculated Subtotal (without GST)
-  const soSubtotal = Number(soQuantity || 0) * Number(soRate || selectedSoProduct?.sellingPricePerMT || 0);
+  // Packaging materials dropdown options from inventory + standard defaults
+  const packagingOptions = useMemo(() => {
+    const list: { value: string; label: string; sublabel?: string }[] = [
+      { value: '', label: '-- Select Packaging Material (Optional) --' },
+    ];
+    const inventoryPkgs = rawMaterials.filter(r => r.category === 'Packaging');
+    inventoryPkgs.forEach(p => {
+      list.push({
+        value: p.materialName,
+        label: p.materialName,
+        sublabel: p.strength ? `Strength: ${p.strength} · Stock: ${p.currentStock} ${p.unit}` : `Stock: ${p.currentStock} ${p.unit}`
+      });
+    });
+    const defaults = [
+      '50kg HDPE Woven Bags',
+      '25kg Kraft Paper Bags with Liner',
+      '1000kg FIBC Jumbo Bags',
+      'Bardan (Jute / Gunny Bags)',
+      'Loose / Bulk'
+    ];
+    defaults.forEach(d => {
+      if (!list.some(item => item.label.toLowerCase() === d.toLowerCase())) {
+        list.push({ value: d, label: d, sublabel: 'Standard Packaging' });
+      }
+    });
+    return list;
+  }, [rawMaterials]);
+
+  // Subtotal (without GST) - can be directly entered or computed from Quantity * Rate
+  const soSubtotal = soAmountWithoutGst !== '' 
+    ? Number(soAmountWithoutGst) 
+    : (soQuantity !== '' && soRate !== '' ? Number(soQuantity) * Number(soRate) : 0);
 
   // Dynamic GST calculations
   const cgstAmount = useCgstSgst ? soSubtotal * (cgstSgstRate / 100) : 0;
@@ -70,7 +102,7 @@ export const QuickAddModal: React.FC = () => {
   // Clear credit error on input change or modal toggle
   useEffect(() => {
     setCreditError(null);
-  }, [soCustomer, soProduct, soQuantity, soRate, useCgstSgst, cgstSgstRate, useIgst, igstRate, isQuickAddOpen]);
+  }, [soCustomer, soProduct, soPackaging, soQuantity, soRate, soAmountWithoutGst, useCgstSgst, cgstSgstRate, useIgst, igstRate, isQuickAddOpen]);
 
   const [poSupplier, setPoSupplier] = useState('');
   const [poMaterial, setPoMaterial] = useState('');
@@ -123,8 +155,10 @@ export const QuickAddModal: React.FC = () => {
   const resetFormState = () => {
     setSoCustomer('');
     setSoProduct('');
+    setSoPackaging('');
     setSoQuantity('');
     setSoRate('');
+    setSoAmountWithoutGst('');
     setUseCgstSgst(true);
     setCgstSgstRate(2.5);
     setUseIgst(false);
@@ -208,16 +242,17 @@ export const QuickAddModal: React.FC = () => {
           deliveryDate: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
           productId: prod.id,
           productName: prod.productName,
+          packagingMaterial: soPackaging || undefined,
           hsnCode: prod.hsnCode,
           quantityMT: Number(soQuantity),
-          ratePerMT: Number(soRate || prod.sellingPricePerMT),
+          ratePerMT: Number(soRate || (soQuantity && soSubtotal ? Math.round((Number(soSubtotal) / Number(soQuantity)) * 100) / 100 : (prod.sellingPricePerMT || 0))),
           discountPercent: 0,
           taxPercent: totalTaxPercent,
           totalAmount: total,
           paymentTerms: cust.paymentTerms,
           shippingAddress: cust.shippingAddress,
           status: 'Confirmed',
-          notes: 'Entered via Quick Add'
+          notes: soPackaging ? `Packaging: ${soPackaging}` : 'Entered via Quick Add'
         });
 
         resetFormState();
@@ -469,10 +504,30 @@ export const QuickAddModal: React.FC = () => {
                   onChange={(val) => {
                     setSoProduct(val);
                     const prod = products.find(p => p.id === val);
-                    if (prod) setSoRate(prod.sellingPricePerMT);
+                    if (prod) {
+                      const defaultRate = prod.sellingPricePerMT || '';
+                      setSoRate(defaultRate);
+                      if (soQuantity && Number(soQuantity) > 0 && defaultRate) {
+                        setSoAmountWithoutGst(Number(soQuantity) * Number(defaultRate));
+                      }
+                    }
                   }}
                   placeholder="Select Finished Product"
                   options={products.map(p => ({ value: p.id, label: p.productName }))}
+                />
+              </div>
+
+              {/* Packaging Material Dropdown */}
+              <div>
+                <label className="block text-neutral-700 font-medium mb-1">
+                  Packaging Material <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
+                </label>
+                <CustomSelect
+                  value={soPackaging}
+                  onChange={setSoPackaging}
+                  placeholder="Select Packaging Material"
+                  options={packagingOptions}
+                  searchable
                 />
               </div>
 
@@ -496,7 +551,15 @@ export const QuickAddModal: React.FC = () => {
                     type="number"
                     min="1"
                     value={soQuantity}
-                    onChange={(e) => setSoQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setSoQuantity(val);
+                      if (val !== '' && soRate !== '') {
+                        setSoAmountWithoutGst(Number(val) * Number(soRate));
+                      } else if (val !== '' && soAmountWithoutGst !== '') {
+                        setSoRate(Math.round((Number(soAmountWithoutGst) / Number(val)) * 100) / 100);
+                      }
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 25"
                     className="w-full border border-neutral-300 rounded p-2"
@@ -506,12 +569,18 @@ export const QuickAddModal: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Selling Rate (₹ / MT) <span className="text-red-500 font-bold">*</span>
+                    Selling Rate (₹ / MT) <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
                   </label>
                   <input
                     type="number"
                     value={soRate}
-                    onChange={(e) => setSoRate(e.target.value === '' ? '' : Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setSoRate(val);
+                      if (val !== '' && soQuantity !== '') {
+                        setSoAmountWithoutGst(Number(soQuantity) * Number(val));
+                      }
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 6200"
                     className="w-full border border-neutral-300 rounded p-2"
@@ -522,11 +591,19 @@ export const QuickAddModal: React.FC = () => {
                     Total Amount (₹) <span className="text-[11px] text-neutral-500 font-normal">(Without GST)</span>
                   </label>
                   <input
-                    type="text"
-                    readOnly
-                    disabled
-                    value={soSubtotal > 0 ? `₹${soSubtotal.toLocaleString('en-IN')}` : '₹0'}
-                    className="w-full border border-neutral-200 rounded p-2 bg-neutral-100 text-neutral-800 font-mono font-bold cursor-not-allowed select-none"
+                    type="number"
+                    min="0"
+                    value={soAmountWithoutGst}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setSoAmountWithoutGst(val);
+                      if (val !== '' && soQuantity && Number(soQuantity) > 0) {
+                        setSoRate(Math.round((Number(val) / Number(soQuantity)) * 100) / 100);
+                      }
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="e.g. 155000"
+                    className="w-full border border-neutral-300 rounded p-2 font-mono font-bold text-neutral-900 bg-white"
                   />
                 </div>
               </div>
