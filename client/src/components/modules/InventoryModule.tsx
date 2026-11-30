@@ -9,6 +9,7 @@ import {
   ArrowDownUp,
   Download,
   Plus,
+  PackagePlus,
   Edit,
   Trash2,
   X
@@ -28,7 +29,8 @@ export const InventoryModule: React.FC = () => {
     setActiveModule,
     addRawMaterial,
     updateRawMaterial,
-    deleteRawMaterial
+    deleteRawMaterial,
+    showToast
   } = useERP();
 
   const [activeTab, setActiveTab] = useState<'all' | 'raw' | 'finished' | 'packaging' | 'damaged'>('all');
@@ -60,7 +62,89 @@ export const InventoryModule: React.FC = () => {
   const [isAddPackagingOpen, setIsAddPackagingOpen] = useState(false);
   const [editingPackaging, setEditingPackaging] = useState<RawMaterial | null>(null);
   const [deletingPackagingId, setDeletingPackagingId] = useState<string | null>(null);
+  const [stockModalPackaging, setStockModalPackaging] = useState<RawMaterial | null>(null);
+  const [addStockQty, setAddStockQty] = useState<number | ''>('');
+  const [addStockRate, setAddStockRate] = useState<number | ''>('');
+  const [addStockAmount, setAddStockAmount] = useState<number | ''>('');
+  const [addStockReference, setAddStockReference] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Add Stock Handlers
+  const handleOpenAddStock = (p: RawMaterial) => {
+    setStockModalPackaging(p);
+    setAddStockQty('');
+    const curStock = Number(p.currentStock) || 0;
+    const curTotal = p.totalAmount ?? (curStock * (p.averageCost || 0));
+    const defaultRate = curStock > 0 && curTotal > 0 ? Number((curTotal / curStock).toFixed(2)) : (p.averageCost || '');
+    setAddStockRate(defaultRate);
+    setAddStockAmount('');
+    setAddStockReference('');
+  };
+
+  const handleAddStockQtyChange = (val: number | '') => {
+    setAddStockQty(val);
+    if (val !== '' && Number(val) > 0 && addStockRate !== '') {
+      setAddStockAmount(Math.round(Number(val) * Number(addStockRate)));
+    } else if (val === '') {
+      setAddStockAmount('');
+    }
+  };
+
+  const handleAddStockRateChange = (rateVal: number | '') => {
+    setAddStockRate(rateVal);
+    if (rateVal !== '' && addStockQty !== '' && Number(addStockQty) > 0) {
+      setAddStockAmount(Math.round(Number(addStockQty) * Number(rateVal)));
+    } else if (rateVal === '') {
+      setAddStockAmount('');
+    }
+  };
+
+  const handleAddStockAmountChange = (amtVal: number | '') => {
+    setAddStockAmount(amtVal);
+    if (amtVal !== '' && addStockQty !== '' && Number(addStockQty) > 0) {
+      setAddStockRate(Number((Number(amtVal) / Number(addStockQty)).toFixed(2)));
+    }
+  };
+
+  const handleAddStockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stockModalPackaging) return;
+    const qty = Number(addStockQty);
+    if (!qty || qty <= 0) {
+      showToast("Please enter a valid quantity greater than 0", "error");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const prevStock = Number(stockModalPackaging.currentStock) || 0;
+      const newStock = prevStock + qty;
+      const prevTotal = Number(stockModalPackaging.totalAmount ?? (prevStock * (stockModalPackaging.averageCost || 0))) || 0;
+      const addedAmt = addStockAmount !== '' ? Number(addStockAmount) : (addStockRate !== '' ? Math.round(Number(addStockRate) * qty) : 0);
+      const newTotal = prevTotal + addedAmt;
+      const newAvgCost = newStock > 0 ? Number((newTotal / newStock).toFixed(2)) : (stockModalPackaging.averageCost || 0);
+      const prevPurchases = Number(stockModalPackaging.totalPurchases || 0);
+
+      await updateRawMaterial(stockModalPackaging.id, {
+        currentStock: newStock,
+        totalPurchases: prevPurchases + qty,
+        totalAmount: newTotal,
+        averageCost: newAvgCost
+      });
+
+      showToast(`Successfully added ${qty.toLocaleString('en-IN')} ${stockModalPackaging.unit} to ${stockModalPackaging.materialName}`, 'success');
+      setStockModalPackaging(null);
+      setAddStockQty('');
+      setAddStockRate('');
+      setAddStockAmount('');
+      setAddStockReference('');
+    } catch (err) {
+      console.error("Failed to add packaging stock:", err);
+      showToast("Failed to add packaging stock", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   // Add Packaging Material Form state
   const [newPackaging, setNewPackaging] = useState(() => ({
@@ -97,11 +181,12 @@ export const InventoryModule: React.FC = () => {
         if (isAddPackagingOpen) setIsAddPackagingOpen(false);
         if (editingPackaging) setEditingPackaging(null);
         if (deletingPackagingId) setDeletingPackagingId(null);
+        if (stockModalPackaging) setStockModalPackaging(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAddPackagingOpen, editingPackaging, deletingPackagingId]);
+  }, [isAddPackagingOpen, editingPackaging, deletingPackagingId, stockModalPackaging]);
 
   const packagingItems = sortByLatest(rawMaterials.filter(r => r.category === 'Packaging'));
   const rawMineralItems = sortByLatest(rawMaterials.filter(r => r.category !== 'Packaging'));
@@ -517,7 +602,15 @@ export const InventoryModule: React.FC = () => {
                         )}
                       </td>
                       <td className="p-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleOpenAddStock(p)}
+                            className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 hover:border-emerald-400 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                            title={`Add stock for ${p.materialName}`}
+                          >
+                            <PackagePlus className="w-3.5 h-3.5 text-emerald-700" />
+                            <span>Add Stock</span>
+                          </button>
                           <button
                             onClick={() => setEditingPackaging(p)}
                             className="p-1 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded cursor-pointer transition-colors"
@@ -928,6 +1021,169 @@ export const InventoryModule: React.FC = () => {
                   className="px-4 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 transition-colors"
                 >
                   {isSubmitting ? 'Saving...' : 'Update Packaging Material'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Stock Modal */}
+      {stockModalPackaging && (
+        <div 
+          onClick={() => setStockModalPackaging(null)} 
+          className="fixed inset-0 bg-neutral-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-100"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-neutral-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden text-xs my-auto animate-in fade-in zoom-in-95 duration-150"
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-4 border-b border-neutral-200 bg-neutral-50">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 bg-emerald-100 text-emerald-800 rounded-md">
+                  <PackagePlus className="w-4 h-4 text-emerald-700" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-neutral-900 text-sm">Add Packaging Stock</h3>
+                  <p className="text-[11px] text-neutral-500">
+                    {stockModalPackaging.materialName} ({stockModalPackaging.sku})
+                  </p>
+                </div>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setStockModalPackaging(null)} 
+                className="text-neutral-400 hover:text-neutral-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Current Stock Banner */}
+            <div className="p-4 bg-emerald-50/50 border-b border-emerald-100 grid grid-cols-3 gap-2 text-center">
+              <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
+                <span className="text-[10px] text-neutral-500 block uppercase font-medium">Current Stock</span>
+                <span className="font-mono font-bold text-neutral-900 text-xs">
+                  {stockModalPackaging.currentStock.toLocaleString('en-IN')} {stockModalPackaging.unit}
+                </span>
+              </div>
+              <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
+                <span className="text-[10px] text-neutral-500 block uppercase font-medium">Total Value</span>
+                <span className="font-mono font-bold text-neutral-900 text-xs">
+                  ₹{(stockModalPackaging.totalAmount ?? (stockModalPackaging.currentStock * (stockModalPackaging.averageCost || 0))).toLocaleString('en-IN')}
+                </span>
+              </div>
+              <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
+                <span className="text-[10px] text-neutral-500 block uppercase font-medium">Current Rate</span>
+                <span className="font-mono font-bold text-neutral-900 text-xs">
+                  {stockModalPackaging.currentStock > 0
+                    ? `₹${((stockModalPackaging.totalAmount ?? (stockModalPackaging.currentStock * (stockModalPackaging.averageCost || 0))) / stockModalPackaging.currentStock).toFixed(2)}`
+                    : `₹${(stockModalPackaging.averageCost || 0).toFixed(2)}`}
+                </span>
+              </div>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleAddStockSubmit} className="p-4 space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-800 mb-1">
+                  Quantity to Add ({stockModalPackaging.unit}) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  autoFocus
+                  required
+                  value={addStockQty}
+                  onChange={(e) => handleAddStockQtyChange(e.target.value === '' ? '' : Number(e.target.value))}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  placeholder="e.g. 500"
+                  className="w-full p-2.5 bg-neutral-50 border border-neutral-300 rounded-lg text-sm font-bold font-mono outline-none focus:border-emerald-600 focus:bg-white text-emerald-950 transition-colors"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">
+                    Rate (₹ / {stockModalPackaging.unit})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={addStockRate}
+                    onChange={(e) => handleAddStockRateChange(e.target.value === '' ? '' : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="e.g. 25"
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">
+                    Added Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={addStockAmount}
+                    onChange={(e) => handleAddStockAmountChange(e.target.value === '' ? '' : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="e.g. 12500"
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-neutral-600 mb-1">
+                  PO / Invoice / Reference (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={addStockReference}
+                  onChange={(e) => setAddStockReference(e.target.value)}
+                  placeholder="e.g. PO-2609-014 or Direct Inward"
+                  className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                />
+              </div>
+
+              {/* Live Preview Box */}
+              {Number(addStockQty) > 0 && (
+                <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg space-y-1.5 animate-in fade-in">
+                  <div className="flex items-center justify-between text-[11px] text-neutral-600">
+                    <span>New Total Stock:</span>
+                    <span className="font-mono font-bold text-emerald-800 text-xs">
+                      {(stockModalPackaging.currentStock + Number(addStockQty)).toLocaleString('en-IN')} {stockModalPackaging.unit}
+                      <span className="ml-1 text-[10px] text-neutral-400 font-normal">
+                        (+{Number(addStockQty).toLocaleString('en-IN')})
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-neutral-600">
+                    <span>New Total Valuation:</span>
+                    <span className="font-mono font-bold text-neutral-900">
+                      ₹{((stockModalPackaging.totalAmount ?? (stockModalPackaging.currentStock * (stockModalPackaging.averageCost || 0))) + (Number(addStockAmount) || (Number(addStockRate || 0) * Number(addStockQty)))).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+                <button 
+                  type="button" 
+                  onClick={() => setStockModalPackaging(null)} 
+                  className="px-3 py-1.5 bg-white border border-neutral-300 hover:bg-neutral-50 rounded text-xs font-medium cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  disabled={isSubmitting || !addStockQty || Number(addStockQty) <= 0} 
+                  className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                >
+                  <PackagePlus className="w-3.5 h-3.5" />
+                  <span>{isSubmitting ? 'Adding Stock...' : 'Confirm & Add Stock'}</span>
                 </button>
               </div>
             </form>
