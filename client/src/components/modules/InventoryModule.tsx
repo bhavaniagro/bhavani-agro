@@ -28,8 +28,7 @@ export const InventoryModule: React.FC = () => {
     setActiveModule,
     addRawMaterial,
     updateRawMaterial,
-    deleteRawMaterial,
-    suppliers
+    deleteRawMaterial
   } = useERP();
 
   const [activeTab, setActiveTab] = useState<'all' | 'raw' | 'finished' | 'packaging' | 'damaged'>('all');
@@ -69,12 +68,11 @@ export const InventoryModule: React.FC = () => {
     materialName: '',
     category: 'Packaging' as RawMaterial['category'],
     unit: 'Bags' as RawMaterial['unit'],
+    strength: '',
     openingStock: 0,
-    averageCost: 0,
+    totalAmount: 0,
     minimumStock: 100,
-    reorderLevel: 100,
-    storageLocation: 'Packaging Store - Shed D',
-    primarySupplier: ''
+    reorderLevel: 100
   }));
 
   const resetPackagingForm = () => {
@@ -83,12 +81,11 @@ export const InventoryModule: React.FC = () => {
       materialName: '',
       category: 'Packaging',
       unit: 'Bags',
+      strength: '',
       openingStock: 0,
-      averageCost: 0,
+      totalAmount: 0,
       minimumStock: 100,
-      reorderLevel: 100,
-      storageLocation: 'Packaging Store - Shed D',
-      primarySupplier: ''
+      reorderLevel: 100
     });
   };
 
@@ -113,23 +110,16 @@ export const InventoryModule: React.FC = () => {
     return (
       p.materialName.toLowerCase().includes(term) ||
       (p.sku && p.sku.toLowerCase().includes(term)) ||
-      (p.storageLocation && p.storageLocation.toLowerCase().includes(term)) ||
-      (p.primarySupplier && p.primarySupplier.toLowerCase().includes(term))
+      (p.strength && p.strength.toLowerCase().includes(term))
     );
   });
 
-  const rawValuation = rawMaterials.reduce((acc, curr) => acc + (curr.currentStock * curr.averageCost), 0);
+  const rawValuation = rawMaterials.reduce((acc, curr) => {
+    const amt = curr.totalAmount ?? (curr.currentStock * curr.averageCost);
+    return acc + amt;
+  }, 0);
   const finishedValuation = products.reduce((acc, curr) => acc + (curr.currentStockMT * curr.standardCostPerMT), 0);
   const grandValuation = rawValuation + finishedValuation;
-
-  const supplierOptions = [
-    { value: '', label: '-- Select Supplier (Optional) --' },
-    ...suppliers.map(s => ({
-      value: s.supplierName,
-      label: s.supplierName,
-      sublabel: (Array.isArray(s.materialSupplied) ? s.materialSupplied.join(', ') : s.materialSupplied) || undefined
-    }))
-  ];
 
   return (
     <div className="space-y-6">
@@ -322,7 +312,7 @@ export const InventoryModule: React.FC = () => {
                     <td className="p-3 text-right font-mono tabular-nums">{r.currentStock} {r.unit}</td>
                     <td className="p-3 text-right font-mono tabular-nums">₹{r.averageCost}</td>
                     <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
-                      ₹{(r.currentStock * r.averageCost).toLocaleString('en-IN')}
+                      ₹{(r.totalAmount || (r.currentStock * r.averageCost)).toLocaleString('en-IN')}
                     </td>
                     <td className="p-3 text-neutral-600">{r.storageLocation}</td>
                   </tr>
@@ -367,7 +357,7 @@ export const InventoryModule: React.FC = () => {
                   </td>
                   <td className="p-3 text-right font-mono tabular-nums">₹{r.averageCost}</td>
                   <td className="p-3 text-right font-mono tabular-nums font-bold">
-                    ₹{(r.currentStock * r.averageCost).toLocaleString('en-IN')}
+                    ₹{(r.totalAmount || (r.currentStock * r.averageCost)).toLocaleString('en-IN')}
                   </td>
                   <td className="p-3">
                     {r.currentStock <= r.reorderLevel ? (
@@ -464,68 +454,79 @@ export const InventoryModule: React.FC = () => {
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
                   <th className="p-3">Packaging Material</th>
-                  <th className="p-3">Storage Section</th>
+                  <th className="p-3">Strength</th>
                   <th className="p-3 text-right">Current Stock</th>
-                  <th className="p-3 text-right">Unit Cost</th>
-                  <th className="p-3 text-right font-bold text-neutral-900">Total Valuation</th>
+                  <th className="p-3 text-right font-bold text-neutral-900">Total Amount</th>
                   <th className="p-3">Reorder Threshold</th>
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
-                {filteredPackagingItems.map(p => (
-                  <tr key={p.id} className="hover:bg-neutral-50/50 transition-colors">
-                    <td className="p-3">
-                      <div className="font-semibold text-neutral-900">{p.materialName}</div>
-                      <div className="text-[10px] text-neutral-400 font-mono flex items-center gap-1.5 mt-0.5">
-                        <span className="bg-neutral-100 px-1 rounded text-neutral-600">{p.sku}</span>
-                        {p.primarySupplier && (
-                          <span className="text-neutral-500">· {p.primarySupplier}</span>
+                {filteredPackagingItems.map(p => {
+                  const totalAmt = p.totalAmount ?? (p.currentStock * p.averageCost);
+                  return (
+                    <tr key={p.id} className="hover:bg-neutral-50/50 transition-colors">
+                      <td className="p-3">
+                        <div className="font-semibold text-neutral-900">{p.materialName}</div>
+                        <div className="text-[10px] text-neutral-400 font-mono mt-0.5">
+                          <span className="bg-neutral-100 px-1 rounded text-neutral-600">{p.sku}</span>
+                        </div>
+                      </td>
+                      <td className="p-3 text-neutral-700 font-medium">
+                        {p.strength ? (
+                          <span className="bg-neutral-100 px-2 py-0.5 rounded text-neutral-800 font-mono text-[11px]">
+                            {p.strength}
+                          </span>
+                        ) : (
+                          <span className="text-neutral-400">—</span>
                         )}
-                      </div>
-                    </td>
-                    <td className="p-3 text-neutral-700">{p.storageLocation}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
-                      {p.currentStock.toLocaleString('en-IN')} {p.unit}
-                    </td>
-                    <td className="p-3 text-right font-mono tabular-nums">₹{p.averageCost.toLocaleString('en-IN')}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
-                      ₹{(p.currentStock * p.averageCost).toLocaleString('en-IN')}
-                    </td>
-                    <td className="p-3">
-                      {p.currentStock <= p.minimumStock ? (
-                        <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 inline-block font-mono">
-                          ⚠️ Below Reorder (Min {p.minimumStock} {p.unit})
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-neutral-600 font-mono">
-                          Min {p.minimumStock} {p.unit}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => setEditingPackaging(p)}
-                          className="p-1 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded cursor-pointer transition-colors"
-                          title="Edit packaging material"
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDeletingPackagingId(p.id)}
-                          className="p-1 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition-colors"
-                          title="Delete packaging material"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                        {p.currentStock.toLocaleString('en-IN')} {p.unit}
+                      </td>
+                      <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                        <div>₹{totalAmt.toLocaleString('en-IN')}</div>
+                        {p.currentStock > 0 && totalAmt > 0 && (
+                          <div className="text-[10px] text-neutral-400 font-normal">
+                            (₹{(totalAmt / p.currentStock).toFixed(2)} / {p.unit})
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        {p.currentStock <= p.minimumStock ? (
+                          <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 inline-block font-mono">
+                            ⚠️ Below Reorder (Min {p.minimumStock} {p.unit})
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-neutral-600 font-mono">
+                            Min {p.minimumStock} {p.unit}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => setEditingPackaging(p)}
+                            className="p-1 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded cursor-pointer transition-colors"
+                            title="Edit packaging material"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setDeletingPackagingId(p.id)}
+                            className="p-1 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition-colors"
+                            title="Delete packaging material"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
                 {filteredPackagingItems.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-neutral-500">
+                    <td colSpan={6} className="p-8 text-center text-neutral-500">
                       <p className="text-xs mb-3">No packaging material inventory found.</p>
                       <button
                         onClick={() => {
@@ -574,18 +575,23 @@ export const InventoryModule: React.FC = () => {
               onSubmit={async (e) => {
                 e.preventDefault();
                 setIsSubmitting(true);
+                const opStock = Number(newPackaging.openingStock) || 0;
+                const totAmt = Number(newPackaging.totalAmount) || 0;
+                const avgCost = opStock > 0 ? (totAmt / opStock) : totAmt;
                 try {
                   await addRawMaterial({
                     sku: newPackaging.sku.trim(),
                     materialName: newPackaging.materialName.trim(),
                     category: 'Packaging',
                     unit: newPackaging.unit,
+                    strength: newPackaging.strength.trim(),
+                    totalAmount: totAmt,
                     minimumStock: Number(newPackaging.minimumStock) || 0,
                     maximumStock: (Number(newPackaging.minimumStock) || 0) * 3,
-                    openingStock: Number(newPackaging.openingStock) || 0,
-                    averageCost: Number(newPackaging.averageCost) || 0,
-                    storageLocation: newPackaging.storageLocation.trim() || 'Packaging Store',
-                    primarySupplier: newPackaging.primarySupplier.trim(),
+                    openingStock: opStock,
+                    averageCost: avgCost,
+                    storageLocation: '',
+                    primarySupplier: '',
                     reorderLevel: Number(newPackaging.reorderLevel || newPackaging.minimumStock) || 0
                   });
                   setIsAddPackagingOpen(false);
@@ -636,26 +642,15 @@ export const InventoryModule: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Primary Supplier</label>
-                  <CustomSelect
-                    value={newPackaging.primarySupplier}
-                    onChange={(val) => setNewPackaging({ ...newPackaging, primarySupplier: val })}
-                    options={supplierOptions}
-                    placeholder="-- Select Supplier --"
-                    searchable
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Strength</label>
+                  <input
+                    type="text"
+                    value={newPackaging.strength}
+                    onChange={(e) => setNewPackaging({ ...newPackaging, strength: e.target.value })}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                    placeholder="e.g. 80 GSM, 50 Micron, 3-Ply"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-neutral-600 mb-1">Storage Location / Section</label>
-                <input
-                  type="text"
-                  value={newPackaging.storageLocation}
-                  onChange={(e) => setNewPackaging({ ...newPackaging, storageLocation: e.target.value })}
-                  className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
-                  placeholder="e.g. Packaging Store Shed D - Rack 1"
-                />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -672,12 +667,12 @@ export const InventoryModule: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit Cost (₹)</label>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Total Amount (₹)</label>
                   <input
                     type="number"
                     min="0"
-                    value={newPackaging.averageCost}
-                    onChange={(e) => setNewPackaging({ ...newPackaging, averageCost: Number(e.target.value) })}
+                    value={newPackaging.totalAmount}
+                    onChange={(e) => setNewPackaging({ ...newPackaging, totalAmount: Number(e.target.value) })}
                     onWheel={(e) => e.currentTarget.blur()}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
                     placeholder="0"
@@ -701,11 +696,13 @@ export const InventoryModule: React.FC = () => {
                 </div>
               </div>
 
-              {/* Total Valuation Live preview */}
+              {/* Calculated Unit Rate preview */}
               <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs">
-                <span className="text-neutral-600 font-medium">Estimated Initial Stock Valuation:</span>
+                <span className="text-neutral-600 font-medium">Calculated Unit Rate:</span>
                 <span className="font-mono font-bold text-neutral-900">
-                  ₹{((Number(newPackaging.openingStock) || 0) * (Number(newPackaging.averageCost) || 0)).toLocaleString('en-IN')}
+                  {Number(newPackaging.openingStock) > 0 && Number(newPackaging.totalAmount) > 0
+                    ? `₹${(Number(newPackaging.totalAmount) / Number(newPackaging.openingStock)).toFixed(2)} / ${newPackaging.unit}`
+                    : '₹0 / Unit'}
                 </span>
               </div>
 
@@ -758,17 +755,20 @@ export const InventoryModule: React.FC = () => {
               onSubmit={async (e) => {
                 e.preventDefault();
                 setIsSubmitting(true);
+                const curStock = Number(editingPackaging.currentStock) || 0;
+                const totAmt = Number(editingPackaging.totalAmount ?? (curStock * (editingPackaging.averageCost || 0))) || 0;
+                const avgCost = curStock > 0 ? (totAmt / curStock) : totAmt;
                 try {
                   await updateRawMaterial(editingPackaging.id, {
                     sku: editingPackaging.sku,
                     materialName: editingPackaging.materialName,
                     unit: editingPackaging.unit,
-                    currentStock: Number(editingPackaging.currentStock) || 0,
-                    averageCost: Number(editingPackaging.averageCost) || 0,
+                    strength: editingPackaging.strength || '',
+                    totalAmount: totAmt,
+                    currentStock: curStock,
+                    averageCost: avgCost,
                     minimumStock: Number(editingPackaging.minimumStock) || 0,
-                    reorderLevel: Number(editingPackaging.minimumStock) || 0,
-                    storageLocation: editingPackaging.storageLocation,
-                    primarySupplier: editingPackaging.primarySupplier
+                    reorderLevel: Number(editingPackaging.minimumStock) || 0
                   });
                   setEditingPackaging(null);
                 } finally {
@@ -814,25 +814,15 @@ export const InventoryModule: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Primary Supplier</label>
-                  <CustomSelect
-                    value={editingPackaging.primarySupplier}
-                    onChange={(val) => setEditingPackaging({ ...editingPackaging, primarySupplier: val })}
-                    options={supplierOptions}
-                    placeholder="-- Select Supplier --"
-                    searchable
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Strength</label>
+                  <input
+                    type="text"
+                    value={editingPackaging.strength || ''}
+                    onChange={(e) => setEditingPackaging({ ...editingPackaging, strength: e.target.value })}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                    placeholder="e.g. 80 GSM, 50 Micron, 3-Ply"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-neutral-600 mb-1">Storage Location / Section</label>
-                <input
-                  type="text"
-                  value={editingPackaging.storageLocation}
-                  onChange={(e) => setEditingPackaging({ ...editingPackaging, storageLocation: e.target.value })}
-                  className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
-                />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -848,12 +838,12 @@ export const InventoryModule: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit Cost (₹)</label>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Total Amount (₹)</label>
                   <input
                     type="number"
                     min="0"
-                    value={editingPackaging.averageCost}
-                    onChange={(e) => setEditingPackaging({ ...editingPackaging, averageCost: Number(e.target.value) })}
+                    value={editingPackaging.totalAmount ?? Math.round(Number(editingPackaging.currentStock || 0) * Number(editingPackaging.averageCost || 0))}
+                    onChange={(e) => setEditingPackaging({ ...editingPackaging, totalAmount: Number(e.target.value) })}
                     onWheel={(e) => e.currentTarget.blur()}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
                   />
@@ -875,11 +865,13 @@ export const InventoryModule: React.FC = () => {
                 </div>
               </div>
 
-              {/* Total Valuation Live preview */}
+              {/* Calculated Unit Rate preview */}
               <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs">
-                <span className="text-neutral-600 font-medium">Updated Stock Valuation:</span>
+                <span className="text-neutral-600 font-medium">Calculated Unit Rate:</span>
                 <span className="font-mono font-bold text-neutral-900">
-                  ₹{((Number(editingPackaging.currentStock) || 0) * (Number(editingPackaging.averageCost) || 0)).toLocaleString('en-IN')}
+                  {Number(editingPackaging.currentStock) > 0 && Number(editingPackaging.totalAmount ?? (Number(editingPackaging.currentStock) * Number(editingPackaging.averageCost))) > 0
+                    ? `₹${(Number(editingPackaging.totalAmount ?? (Number(editingPackaging.currentStock) * Number(editingPackaging.averageCost))) / Number(editingPackaging.currentStock)).toFixed(2)} / ${editingPackaging.unit}`
+                    : '₹0 / Unit'}
                 </span>
               </div>
 

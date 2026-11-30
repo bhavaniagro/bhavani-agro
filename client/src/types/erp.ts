@@ -122,6 +122,8 @@ export interface RawMaterial {
   storageLocation: string; // e.g. "Shed A - Bin 3", "Cool Storage Cell 2"
   primarySupplier: string;
   reorderLevel: number;
+  strength?: string;
+  totalAmount?: number;
 }
 
 export interface FinishedProduct {
