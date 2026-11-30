@@ -519,10 +519,30 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return sortByLatest([...newItems, ...updated]);
   }
 
+  const normalizePackagingMaterials = (items: RawMaterial[]): RawMaterial[] => {
+    return items.map(m => {
+      if (m.category === 'Packaging') {
+        let rate = m.averageCost;
+        if (m.materialName.toLowerCase().includes('bardan') && (Math.abs((rate || 0) - 1.04) < 0.08 || Math.abs((rate || 0) - 1.01) < 0.08 || !rate)) {
+          rate = 1.0;
+        } else if (!rate || rate <= 0) {
+          rate = m.currentStock > 0 && m.totalAmount ? Number((m.totalAmount / m.currentStock).toFixed(2)) : 1.0;
+        }
+        const totalAmount = Number((m.currentStock * rate).toFixed(2));
+        return {
+          ...m,
+          averageCost: rate,
+          totalAmount
+        };
+      }
+      return m;
+    });
+  };
+
   const [company, setCompany] = useState<CompanyProfile>(() => loadCached('company', defaultCompanyProfile));
   const [customers, setCustomers] = useState<Customer[]>(() => loadCached('customers', sortByLatest(initialCustomers)));
   const [suppliers, setSuppliers] = useState<Supplier[]>(() => loadCached('suppliers', sortByLatest(initialSuppliers)));
-  const [rawMaterials, setRawMaterials] = useState<RawMaterial[]>(() => loadCached('rawMaterials', sortByLatest(initialRawMaterials)));
+  const [rawMaterials, setRawMaterials] = useState<RawMaterial[]>(() => normalizePackagingMaterials(loadCached('rawMaterials', sortByLatest(initialRawMaterials))));
   const [products, setProducts] = useState<FinishedProduct[]>(() => loadCached('products', sortByLatest(initialFinishedProducts)));
   const [boms, setBOMs] = useState<BOM[]>(() => loadCached('boms', sortByLatest(initialBOMs)));
   const [leads, setLeads] = useState<Lead[]>(() => loadCached('leads', sortByLatest(initialLeads)));
@@ -632,7 +652,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (custs.status === 'fulfilled' && custs.value && custs.value.length > 0) setCustomers(prev => mergeDelta(prev, custs.value));
         if (lds.status === 'fulfilled' && lds.value && lds.value.length > 0) setLeads(prev => mergeDelta(prev, lds.value));
         if (supps.status === 'fulfilled' && supps.value && supps.value.length > 0) setSuppliers(prev => mergeDelta(prev, supps.value));
-        if (rms.status === 'fulfilled' && rms.value && rms.value.length > 0) setRawMaterials(prev => mergeDelta(prev, rms.value));
+        if (rms.status === 'fulfilled' && rms.value && rms.value.length > 0) setRawMaterials(prev => normalizePackagingMaterials(mergeDelta(prev, rms.value)));
         if (prods.status === 'fulfilled' && prods.value && prods.value.length > 0) {
           const normalized = prods.value.map(p => ({
             ...p,
@@ -664,7 +684,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (custs.status === 'fulfilled' && custs.value) setCustomers(sortByLatest(custs.value));
         if (lds.status === 'fulfilled' && lds.value) setLeads(sortByLatest(lds.value));
         if (supps.status === 'fulfilled' && supps.value) setSuppliers(sortByLatest(supps.value));
-        if (rms.status === 'fulfilled' && rms.value) setRawMaterials(sortByLatest(rms.value));
+        if (rms.status === 'fulfilled' && rms.value) setRawMaterials(normalizePackagingMaterials(sortByLatest(rms.value)));
         if (prods.status === 'fulfilled' && prods.value) {
           const normalized = prods.value.map(p => ({
             ...p,
@@ -1115,18 +1135,26 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const unitsToDeduct = Math.max(0, totalOrderUnits - alreadyDeducted);
 
           if (unitsToDeduct > 0) {
+            const unitCost = (pkgItem.averageCost && pkgItem.averageCost > 0)
+              ? pkgItem.averageCost
+              : (pkgItem.currentStock > 0 && pkgItem.totalAmount ? Number((pkgItem.totalAmount / pkgItem.currentStock).toFixed(4)) : 1);
             const newPkgStock = Math.max(0, pkgItem.currentStock - unitsToDeduct);
             const newPkgConsumption = Number(((pkgItem.totalConsumption || 0) + unitsToDeduct).toFixed(2));
+            const newPkgTotalAmount = Math.max(0, Number((newPkgStock * unitCost).toFixed(2)));
 
             setRawMaterials(prev => prev.map(r => r.id === pkgItem.id ? {
               ...r,
               currentStock: newPkgStock,
-              totalConsumption: newPkgConsumption
+              totalConsumption: newPkgConsumption,
+              totalAmount: newPkgTotalAmount,
+              averageCost: unitCost
             } : r));
 
             updateRawMaterialFromApi(pkgItem.id, {
               currentStock: newPkgStock,
-              totalConsumption: newPkgConsumption
+              totalConsumption: newPkgConsumption,
+              totalAmount: newPkgTotalAmount,
+              averageCost: unitCost
             }).catch(console.error);
 
             data.packagingDeducted = true;
@@ -1494,18 +1522,26 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : Math.min(Math.ceil((dispatchData.quantityMT * 1000) / packSize), Math.max(0, totalOrderUnits - packagingUnitsDeducted));
 
           if (unitsForThisDispatch > 0) {
+            const unitCost = (pkgItem.averageCost && pkgItem.averageCost > 0)
+              ? pkgItem.averageCost
+              : (pkgItem.currentStock > 0 && pkgItem.totalAmount ? Number((pkgItem.totalAmount / pkgItem.currentStock).toFixed(4)) : 1);
             const newPkgStock = Math.max(0, pkgItem.currentStock - unitsForThisDispatch);
             const newPkgConsumption = Number(((pkgItem.totalConsumption || 0) + unitsForThisDispatch).toFixed(2));
+            const newPkgTotalAmount = Math.max(0, Number((newPkgStock * unitCost).toFixed(2)));
 
             setRawMaterials(prev => prev.map(r => r.id === pkgItem.id ? {
               ...r,
               currentStock: newPkgStock,
-              totalConsumption: newPkgConsumption
+              totalConsumption: newPkgConsumption,
+              totalAmount: newPkgTotalAmount,
+              averageCost: unitCost
             } : r));
 
             updateRawMaterialFromApi(pkgItem.id, {
               currentStock: newPkgStock,
-              totalConsumption: newPkgConsumption
+              totalConsumption: newPkgConsumption,
+              totalAmount: newPkgTotalAmount,
+              averageCost: unitCost
             }).catch(console.error);
 
             packagingUnitsDeducted += unitsForThisDispatch;
