@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Building2, 
-  Plus, 
-  Search, 
-  ShoppingCart, 
+import {
+  Building2,
+  Plus,
+  Search,
+  ShoppingCart,
   CreditCard,
   Phone,
   Mail,
@@ -73,7 +73,7 @@ export const SuppliersModule: React.FC = () => {
     });
   };
 
-  const filteredSuppliers = sortByLatest(suppliers.filter(s => 
+  const filteredSuppliers = sortByLatest(suppliers.filter(s =>
     s.supplierName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.gstin.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.materialSupplied.some(m => m.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -144,11 +144,10 @@ export const SuppliersModule: React.FC = () => {
                 <div
                   key={s.id}
                   onClick={() => setSelectedSupplier(s)}
-                  className={`p-3.5 cursor-pointer transition-colors text-xs space-y-1 ${
-                    activeSupplier?.id === s.id 
-                      ? 'bg-emerald-50/60 border-l-4 border-l-emerald-600' 
+                  className={`p-3.5 cursor-pointer transition-colors text-xs space-y-1 ${activeSupplier?.id === s.id
+                      ? 'bg-emerald-50/60 border-l-4 border-l-emerald-600'
                       : 'hover:bg-neutral-50/70'
-                  }`}
+                    }`}
                 >
                   <div className="font-bold text-neutral-900">
                     <span>{s.supplierName}</span>
@@ -264,7 +263,7 @@ export const SuppliersModule: React.FC = () => {
                   <table className="w-full text-xs text-left">
                     <thead>
                       <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                        <th className="p-2">PO #</th>
+                        <th className="p-2">PO</th>
                         <th className="p-2">Material</th>
                         <th className="p-2 text-right">Qty</th>
                         <th className="p-2 text-right">Amount (₹)</th>
@@ -309,11 +308,11 @@ export const SuppliersModule: React.FC = () => {
 
       {/* Add Supplier Modal */}
       {isAddOpen && (
-        <div 
+        <div
           onClick={(e) => { if (e.target === e.currentTarget) setIsAddOpen(false); }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 overflow-y-auto"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-neutral-200 rounded-xl shadow-xl max-w-lg w-full overflow-hidden text-xs my-auto"
           >
@@ -478,11 +477,11 @@ export const SuppliersModule: React.FC = () => {
 
       {/* Edit Supplier Modal */}
       {editingSupplier && (
-        <div 
+        <div
           onClick={(e) => { if (e.target === e.currentTarget) setEditingSupplier(null); }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 overflow-y-auto"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-neutral-200 rounded-xl shadow-xl max-w-lg w-full overflow-hidden text-xs my-auto"
           >
