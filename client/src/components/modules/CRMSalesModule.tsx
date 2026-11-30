@@ -126,7 +126,9 @@ export const CRMSalesModule: React.FC = () => {
         productName: dispatchingOrder.productName,
         batchNumber: batch?.batchNumber || `BNT-2609-${Math.floor(100 + Math.random() * 900)}`,
         quantityMT: qty,
-        bagsCount: Math.round(qty * 20),
+        bagsCount: dispatchingOrder.packagingUnits
+          ? Math.ceil((qty / (dispatchingOrder.quantityMT || 1)) * dispatchingOrder.packagingUnits)
+          : (dispatchingOrder.packSizeKg ? Math.ceil((qty * 1000) / dispatchingOrder.packSizeKg) : Math.round(qty * 20)),
         vehicleNumber: selectedVeh?.vehicleNumber || 'GJ-12-BV-9908',
         driverName: selectedVeh?.driverName || 'Ramesh Rabari',
         driverMobile: selectedVeh?.driverPhone || '+91 98250 12345',
@@ -959,6 +961,11 @@ export const CRMSalesModule: React.FC = () => {
                               <div className="text-[11px] text-neutral-500 truncate max-w-[200px]" title={so.productName}>
                                 {so.productName}
                               </div>
+                              {so.packagingMaterial && (
+                                <div className="text-[10px] text-emerald-700 font-medium">
+                                  📦 {so.packagingMaterial} ({so.packagingUnits || Math.ceil((so.quantityMT * 1000) / (so.packSizeKg || 40))} units)
+                                </div>
+                              )}
                             </td>
                             <td className="p-2.5 sm:p-3 text-neutral-500 font-mono text-[11px]">{so.orderDate}</td>
                             <td className="p-2.5 sm:p-3 text-right">
@@ -1181,6 +1188,15 @@ export const CRMSalesModule: React.FC = () => {
                       {physicalStock.toFixed(1)} MT in Warehouse
                     </span>
                   </div>
+
+                  {dispatchingOrder.packagingMaterial && (
+                    <div className="pt-2 border-t border-neutral-200/80 flex items-center justify-between text-xs">
+                      <span className="text-neutral-600">Packaging Material:</span>
+                      <span className="font-semibold text-emerald-800">
+                        📦 {dispatchingOrder.packagingMaterial} ({dispatchingOrder.packagingUnits ? `${Math.ceil((Number(dispatchQuantityInput || 0) * 1000) / (dispatchingOrder.packSizeKg || 40))} units required` : ''})
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Editable Dispatch Quantity Field */}

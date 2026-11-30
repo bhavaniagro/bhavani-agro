@@ -124,6 +124,7 @@ export interface RawMaterial {
   reorderLevel: number;
   strength?: string;
   totalAmount?: number;
+  packCapacityKg?: number;
 }
 
 export interface FinishedProduct {
@@ -218,6 +219,11 @@ export interface SalesOrder {
   productId: string;
   productName: string;
   packagingMaterial?: string;
+  packagingMaterialId?: string;
+  packagingUnits?: number;
+  packSizeKg?: number;
+  packagingDeducted?: boolean;
+  packagingUnitsDeducted?: number;
   hsnCode?: string;
   quantityMT: number;
   ratePerMT: number;

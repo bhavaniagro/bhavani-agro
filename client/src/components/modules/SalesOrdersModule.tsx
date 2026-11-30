@@ -215,6 +215,16 @@ export const SalesOrdersModule: React.FC = () => {
                       <td className="p-3 font-medium text-neutral-900">
                         <div>{so.productName}</div>
                         <div className="text-[10px] text-neutral-400 font-mono">Tax: {so.taxPercent}% GST</div>
+                        {so.packagingMaterial && (
+                          <div className="text-[10px] text-emerald-700 font-medium mt-0.5">
+                            📦 {so.packagingMaterial} ({so.packagingUnits || Math.ceil((so.quantityMT * 1000) / (so.packSizeKg || 40))} units @ {so.packSizeKg || 40}kg)
+                            {so.packagingDeducted && (
+                              <span className="ml-1 text-[9px] font-semibold text-emerald-800 bg-emerald-100 border border-emerald-200 px-1 py-0.5 rounded">
+                                Deducted
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3 text-right font-mono tabular-nums font-semibold">
                         {so.quantityMT} MT
@@ -277,7 +287,7 @@ export const SalesOrdersModule: React.FC = () => {
                                 productName: so.productName,
                                 batchNumber: 'BNT-2609-088',
                                 quantityMT: so.quantityMT,
-                                bagsCount: so.quantityMT * 20,
+                                bagsCount: so.packagingUnits || (so.packSizeKg ? Math.ceil((so.quantityMT * 1000) / so.packSizeKg) : so.quantityMT * 20),
                                 vehicleNumber: 'GJ-04-E-8419',
                                 driverName: 'Ramsinh Gohil',
                                 driverMobile: '+91 98259 88120',
