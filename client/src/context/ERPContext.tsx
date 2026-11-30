@@ -1099,6 +1099,54 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateSalesOrder = async (id: string, data: Partial<SalesOrder>) => {
     try {
+      const existingSO = salesOrders.find(so => so.id === id);
+
+      // Auto-deduct packaging stock if order status transitions to 'Dispatched' directly
+      if (data.status === 'Dispatched' && existingSO && !existingSO.packagingDeducted && (existingSO.packagingMaterial || existingSO.packagingMaterialId)) {
+        const pkgItem = rawMaterials.find(r =>
+          (existingSO.packagingMaterialId && r.id === existingSO.packagingMaterialId) ||
+          (existingSO.packagingMaterial && r.materialName.toLowerCase().trim() === existingSO.packagingMaterial.toLowerCase().trim())
+        );
+
+        if (pkgItem) {
+          const packSize = existingSO.packSizeKg || (pkgItem.packCapacityKg || (pkgItem.strength && !isNaN(Number(pkgItem.strength)) ? Number(pkgItem.strength) : 40));
+          const totalOrderUnits = existingSO.packagingUnits || Math.ceil((existingSO.quantityMT * 1000) / packSize);
+          const alreadyDeducted = existingSO.packagingUnitsDeducted || 0;
+          const unitsToDeduct = Math.max(0, totalOrderUnits - alreadyDeducted);
+
+          if (unitsToDeduct > 0) {
+            const newPkgStock = Math.max(0, pkgItem.currentStock - unitsToDeduct);
+            const newPkgConsumption = Number(((pkgItem.totalConsumption || 0) + unitsToDeduct).toFixed(2));
+
+            setRawMaterials(prev => prev.map(r => r.id === pkgItem.id ? {
+              ...r,
+              currentStock: newPkgStock,
+              totalConsumption: newPkgConsumption
+            } : r));
+
+            updateRawMaterialFromApi(pkgItem.id, {
+              currentStock: newPkgStock,
+              totalConsumption: newPkgConsumption
+            }).catch(console.error);
+
+            data.packagingDeducted = true;
+            data.packagingUnitsDeducted = totalOrderUnits;
+
+            showToast(`Packaging Stock: Deducted ${unitsToDeduct} ${pkgItem.unit || 'units'} of ${pkgItem.materialName}`, 'info');
+
+            setAlerts(prev => sortByLatest([{
+              id: `alt-${Date.now()}`,
+              type: 'info',
+              title: `Packaging Deducted: ${pkgItem.materialName}`,
+              description: `Deducted ${unitsToDeduct} units for Dispatched Order ${existingSO.orderNumber}. Remaining stock: ${newPkgStock} ${pkgItem.unit || 'units'}.`,
+              timestamp: 'Just now',
+              module: 'Inventory',
+              read: false
+            }, ...prev]));
+          }
+        }
+      }
+
       setSalesOrders(prev => prev.map(so => so.id === id ? { ...so, ...data } : so));
       await updateSalesOrderFromApi(id, data);
       showToast("Sales Order updated successfully", "success");
@@ -1428,18 +1476,72 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const isFullyDispatched = remainingQty <= 0.001;
       const nextStatus: SalesOrderStatus = isFullyDispatched ? 'Dispatched' : 'Partially Dispatched';
 
+      // Deduct packaging material stock if configured
+      let packagingDeducted = so.packagingDeducted || false;
+      let packagingUnitsDeducted = so.packagingUnitsDeducted || 0;
+
+      if (!so.packagingDeducted && (so.packagingMaterial || so.packagingMaterialId)) {
+        const pkgItem = rawMaterials.find(r =>
+          (so.packagingMaterialId && r.id === so.packagingMaterialId) ||
+          (so.packagingMaterial && r.materialName.toLowerCase().trim() === so.packagingMaterial.toLowerCase().trim())
+        );
+
+        if (pkgItem) {
+          const packSize = so.packSizeKg || (pkgItem.packCapacityKg || (pkgItem.strength && !isNaN(Number(pkgItem.strength)) ? Number(pkgItem.strength) : 40));
+          const totalOrderUnits = so.packagingUnits || Math.ceil((so.quantityMT * 1000) / packSize);
+          const unitsForThisDispatch = isFullyDispatched
+            ? Math.max(0, totalOrderUnits - packagingUnitsDeducted)
+            : Math.min(Math.ceil((dispatchData.quantityMT * 1000) / packSize), Math.max(0, totalOrderUnits - packagingUnitsDeducted));
+
+          if (unitsForThisDispatch > 0) {
+            const newPkgStock = Math.max(0, pkgItem.currentStock - unitsForThisDispatch);
+            const newPkgConsumption = Number(((pkgItem.totalConsumption || 0) + unitsForThisDispatch).toFixed(2));
+
+            setRawMaterials(prev => prev.map(r => r.id === pkgItem.id ? {
+              ...r,
+              currentStock: newPkgStock,
+              totalConsumption: newPkgConsumption
+            } : r));
+
+            updateRawMaterialFromApi(pkgItem.id, {
+              currentStock: newPkgStock,
+              totalConsumption: newPkgConsumption
+            }).catch(console.error);
+
+            packagingUnitsDeducted += unitsForThisDispatch;
+            packagingDeducted = packagingUnitsDeducted >= totalOrderUnits || isFullyDispatched;
+
+            showToast(`Packaging Stock: Deducted ${unitsForThisDispatch} ${pkgItem.unit || 'units'} of ${pkgItem.materialName}`, 'info');
+
+            setAlerts(prev => sortByLatest([{
+              id: `alt-${Date.now()}`,
+              type: 'info',
+              title: `Packaging Deducted: ${pkgItem.materialName}`,
+              description: `Deducted ${unitsForThisDispatch} units for Order ${so.orderNumber} (${dispatchData.quantityMT} MT). Remaining stock: ${newPkgStock} ${pkgItem.unit || 'units'}.`,
+              timestamp: 'Just now',
+              module: 'Inventory',
+              read: false
+            }, ...prev]));
+          }
+        }
+      }
+
       setSalesOrders(prev => prev.map(s => s.id === so.id ? {
         ...s,
         status: nextStatus,
         dispatchedQuantityMT: newDispatched,
         remainingQuantityMT: remainingQty,
-        dispatchId: newDispatch.id
+        dispatchId: newDispatch.id,
+        packagingDeducted,
+        packagingUnitsDeducted
       } : s));
       updateSalesOrderFromApi(so.id, {
         status: nextStatus,
         dispatchedQuantityMT: newDispatched,
         remainingQuantityMT: remainingQty,
-        dispatchId: newDispatch.id
+        dispatchId: newDispatch.id,
+        packagingDeducted,
+        packagingUnitsDeducted
       }).catch(console.error);
     }
   };

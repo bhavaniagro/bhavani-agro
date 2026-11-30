@@ -69,6 +69,7 @@ export const InventoryModule: React.FC = () => {
     category: 'Packaging' as RawMaterial['category'],
     unit: 'Bags' as RawMaterial['unit'],
     strength: '',
+    packCapacityKg: 40,
     openingStock: 0,
     totalAmount: 0,
     minimumStock: 100,
@@ -82,6 +83,7 @@ export const InventoryModule: React.FC = () => {
       category: 'Packaging',
       unit: 'Bags',
       strength: '',
+      packCapacityKg: 40,
       openingStock: 0,
       totalAmount: 0,
       minimumStock: 100,
@@ -455,6 +457,7 @@ export const InventoryModule: React.FC = () => {
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
                   <th className="p-3">Packaging Material</th>
                   <th className="p-3">Strength</th>
+                  <th className="p-3">Capacity</th>
                   <th className="p-3 text-right">Current Stock</th>
                   <th className="p-3 text-right font-bold text-neutral-900">Total Amount</th>
                   <th className="p-3">Reorder Threshold</th>
@@ -464,6 +467,7 @@ export const InventoryModule: React.FC = () => {
               <tbody className="divide-y divide-neutral-100">
                 {filteredPackagingItems.map(p => {
                   const totalAmt = p.totalAmount ?? (p.currentStock * p.averageCost);
+                  const capacityKg = p.packCapacityKg || (p.strength && !isNaN(Number(p.strength)) ? Number(p.strength) : 40);
                   return (
                     <tr key={p.id} className="hover:bg-neutral-50/50 transition-colors">
                       <td className="p-3">
@@ -476,6 +480,15 @@ export const InventoryModule: React.FC = () => {
                         {p.strength ? (
                           <span className="bg-neutral-100 px-2 py-0.5 rounded text-neutral-800 font-mono text-[11px]">
                             {p.strength}
+                          </span>
+                        ) : (
+                          <span className="text-neutral-400">—</span>
+                        )}
+                      </td>
+                      <td className="p-3 text-neutral-700 font-medium">
+                        {capacityKg ? (
+                          <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-mono text-[11px]">
+                            {capacityKg} KG / {p.unit}
                           </span>
                         ) : (
                           <span className="text-neutral-400">—</span>
@@ -526,7 +539,7 @@ export const InventoryModule: React.FC = () => {
                 })}
                 {filteredPackagingItems.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-neutral-500">
+                    <td colSpan={7} className="p-8 text-center text-neutral-500">
                       <p className="text-xs mb-3">No packaging material inventory found.</p>
                       <button
                         onClick={() => {
@@ -585,6 +598,7 @@ export const InventoryModule: React.FC = () => {
                     category: 'Packaging',
                     unit: newPackaging.unit,
                     strength: newPackaging.strength.trim(),
+                    packCapacityKg: Number(newPackaging.packCapacityKg) || 40,
                     totalAmount: totAmt,
                     minimumStock: Number(newPackaging.minimumStock) || 0,
                     maximumStock: (Number(newPackaging.minimumStock) || 0) * 3,
@@ -632,7 +646,7 @@ export const InventoryModule: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-neutral-600 mb-1">Packaging Unit</label>
                   <CustomSelect
@@ -648,7 +662,19 @@ export const InventoryModule: React.FC = () => {
                     value={newPackaging.strength}
                     onChange={(e) => setNewPackaging({ ...newPackaging, strength: e.target.value })}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
-                    placeholder="e.g. 80 GSM, 50 Micron, 3-Ply"
+                    placeholder="e.g. 80 GSM, 50 Micron"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Pack Capacity (KG)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={newPackaging.packCapacityKg}
+                    onChange={(e) => setNewPackaging({ ...newPackaging, packCapacityKg: Number(e.target.value) })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                    placeholder="e.g. 40"
                   />
                 </div>
               </div>
@@ -764,6 +790,7 @@ export const InventoryModule: React.FC = () => {
                     materialName: editingPackaging.materialName,
                     unit: editingPackaging.unit,
                     strength: editingPackaging.strength || '',
+                    packCapacityKg: Number(editingPackaging.packCapacityKg) || 40,
                     totalAmount: totAmt,
                     currentStock: curStock,
                     averageCost: avgCost,
@@ -804,7 +831,7 @@ export const InventoryModule: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-neutral-600 mb-1">Packaging Unit</label>
                   <CustomSelect
@@ -821,6 +848,18 @@ export const InventoryModule: React.FC = () => {
                     onChange={(e) => setEditingPackaging({ ...editingPackaging, strength: e.target.value })}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
                     placeholder="e.g. 80 GSM, 50 Micron, 3-Ply"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Pack Capacity (KG)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={editingPackaging.packCapacityKg ?? 40}
+                    onChange={(e) => setEditingPackaging({ ...editingPackaging, packCapacityKg: Number(e.target.value) })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                    placeholder="e.g. 40"
                   />
                 </div>
               </div>
