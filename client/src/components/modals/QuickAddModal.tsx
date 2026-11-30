@@ -497,6 +497,7 @@ export const QuickAddModal: React.FC = () => {
                     min="1"
                     value={soQuantity}
                     onChange={(e) => setSoQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 25"
                     className="w-full border border-neutral-300 rounded p-2"
                   />
@@ -511,6 +512,7 @@ export const QuickAddModal: React.FC = () => {
                     type="number"
                     value={soRate}
                     onChange={(e) => setSoRate(e.target.value === '' ? '' : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 6200"
                     className="w-full border border-neutral-300 rounded p-2"
                   />
@@ -716,6 +718,7 @@ export const QuickAddModal: React.FC = () => {
                     min="1"
                     value={poQuantity}
                     onChange={(e) => setPoQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 40"
                     className="w-full border border-neutral-300 rounded p-2"
                   />
@@ -730,6 +733,7 @@ export const QuickAddModal: React.FC = () => {
                     type="number"
                     value={poRate}
                     onChange={(e) => setPoRate(e.target.value === '' ? '' : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 2200"
                     className="w-full border border-neutral-300 rounded p-2"
                   />
@@ -776,6 +780,7 @@ export const QuickAddModal: React.FC = () => {
                     type="number"
                     value={expAmount}
                     onChange={(e) => setExpAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 5000"
                     className="w-full border border-neutral-300 rounded p-2"
                   />
@@ -923,6 +928,7 @@ export const QuickAddModal: React.FC = () => {
                   type="number"
                   value={custCreditLimit}
                   onChange={(e) => setCustCreditLimit(e.target.value === '' ? '' : Number(e.target.value))}
+                  onWheel={(e) => e.currentTarget.blur()}
                   placeholder="e.g. 1000000"
                   className="w-full border border-neutral-300 rounded p-2"
                 />
