@@ -247,11 +247,10 @@ export const CustomersModule: React.FC = () => {
               type="button"
               id="customer-filter-btn"
               onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${
-                isFilterActive
+              className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${isFilterActive
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
                   : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs'
-              }`}
+                }`}
               title="More customer filters"
             >
               <Filter className={`w-3.5 h-3.5 ${isFilterActive ? 'text-emerald-700' : 'text-neutral-500'}`} />
@@ -424,8 +423,8 @@ export const CustomersModule: React.FC = () => {
                   key={c.id}
                   onClick={() => setSelectedCustomer(c)}
                   className={`p-3.5 cursor-pointer transition-colors text-xs space-y-1 ${activeCustomer?.id === c.id
-                      ? 'bg-emerald-50/60 border-l-4 border-l-emerald-600'
-                      : 'hover:bg-neutral-50/70'
+                    ? 'bg-emerald-50/60 border-l-4 border-l-emerald-600'
+                    : 'hover:bg-neutral-50/70'
                     }`}
                 >
                   <div className="flex items-center justify-between font-bold text-neutral-900">
@@ -620,7 +619,7 @@ export const CustomersModule: React.FC = () => {
                   <table className="w-full text-xs text-left min-w-[500px]">
                     <thead>
                       <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                        <th className="p-2">Invoice #</th>
+                        <th className="p-2">Invoice</th>
                         <th className="p-2">Date</th>
                         <th className="p-2 text-right">Total (₹)</th>
                         <th className="p-2 text-right">Balance Due</th>
@@ -641,8 +640,8 @@ export const CustomersModule: React.FC = () => {
                           </td>
                           <td className="p-2">
                             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${inv.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
-                                inv.paymentStatus === 'Overdue' ? 'bg-rose-100 text-rose-800' :
-                                  'bg-amber-100 text-amber-800'
+                              inv.paymentStatus === 'Overdue' ? 'bg-rose-100 text-rose-800' :
+                                'bg-amber-100 text-amber-800'
                               }`}>
                               {inv.paymentStatus}
                             </span>

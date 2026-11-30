@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Landmark, 
-  Receipt, 
-  DollarSign, 
-  Clock, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Send, 
-  Plus, 
-  Search, 
+import {
+  Landmark,
+  Receipt,
+  DollarSign,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Send,
+  Plus,
+  Search,
   Printer,
   ChevronRight,
   Edit,
@@ -22,18 +22,18 @@ import { CustomSelect } from '../common/CustomSelect';
 import { sortByLatest } from '../../utils/sortUtils';
 
 export const FinanceAccountsModule: React.FC = () => {
-  const { 
-    invoices, 
-    payments, 
-    suppliers, 
-    customers, 
-    recordCustomerPayment, 
+  const {
+    invoices,
+    payments,
+    suppliers,
+    customers,
+    recordCustomerPayment,
     updateSalesInvoice,
     deleteSalesInvoice,
     updatePayment,
     deletePayment,
     setPrintableDoc,
-    setActiveModule 
+    setActiveModule
   } = useERP();
 
   const [activeTab, setActiveTab] = useState<'receivables' | 'payables' | 'payments'>('receivables');
@@ -55,7 +55,7 @@ export const FinanceAccountsModule: React.FC = () => {
   const [editingPayment, setEditingPayment] = useState<PaymentTransaction | null>(null);
   const [deletePaymentId, setDeletePaymentId] = useState<string | null>(null);
 
-  const filteredInvoices = sortByLatest(invoices.filter(inv => 
+  const filteredInvoices = sortByLatest(invoices.filter(inv =>
     inv.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
     inv.customerName.toLowerCase().includes(searchTerm.toLowerCase())
   ));
@@ -146,25 +146,22 @@ export const FinanceAccountsModule: React.FC = () => {
             <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-lg">
               <button
                 onClick={() => setActiveTab('receivables')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  activeTab === 'receivables' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${activeTab === 'receivables' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
               >
                 Customer Invoices &amp; Aging ({invoices.length})
               </button>
               <button
                 onClick={() => setActiveTab('payables')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  activeTab === 'payables' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${activeTab === 'payables' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
               >
                 Supplier Payables ({suppliers.length})
               </button>
               <button
                 onClick={() => setActiveTab('payments')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  activeTab === 'payments' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${activeTab === 'payments' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
               >
                 Bank Receipts &amp; Ledger ({payments.length})
               </button>
@@ -174,7 +171,7 @@ export const FinanceAccountsModule: React.FC = () => {
               <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2" />
               <input
                 type="text"
-                placeholder="Search invoice #, customer..."
+                placeholder="Search invoice, customer..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="text-xs pl-8 pr-3 py-1 bg-white border border-neutral-200 rounded-md w-60 outline-none text-neutral-800"
@@ -240,7 +237,7 @@ export const FinanceAccountsModule: React.FC = () => {
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Invoice # &amp; Date</th>
+                  <th className="p-3">Invoice &amp; Date</th>
                   <th className="p-3">Customer Name</th>
                   <th className="p-3">Product</th>
                   <th className="p-3 text-right">Invoice Amount</th>
@@ -274,11 +271,10 @@ export const FinanceAccountsModule: React.FC = () => {
                       ₹{inv.balanceAmount.toLocaleString('en-IN')}
                     </td>
                     <td className="p-3">
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${
-                        inv.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${inv.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
                         inv.paymentStatus === 'Overdue' ? 'bg-rose-100 text-rose-800' :
-                        'bg-amber-100 text-amber-800'
-                      }`}>
+                          'bg-amber-100 text-amber-800'
+                        }`}>
                         {inv.paymentStatus}
                       </span>
                       <div className="text-[10px] text-neutral-400 font-mono mt-0.5">Due: {inv.dueDate}</div>
