@@ -74,9 +74,10 @@ export const InventoryModule: React.FC = () => {
     setStockModalPackaging(p);
     setAddStockQty('');
     const curStock = Number(p.currentStock) || 0;
-    const curTotal = p.totalAmount ?? (curStock * (p.averageCost || 0));
-    const defaultRate = curStock > 0 && curTotal > 0 ? Number((curTotal / curStock).toFixed(2)) : (p.averageCost || '');
-    setAddStockRate(defaultRate);
+    const curRate = (p.averageCost && p.averageCost > 0)
+      ? p.averageCost
+      : (curStock > 0 && p.totalAmount ? Number((p.totalAmount / curStock).toFixed(2)) : 1);
+    setAddStockRate(curRate);
     setAddStockAmount('');
     setAddStockReference('');
   };
@@ -119,10 +120,13 @@ export const InventoryModule: React.FC = () => {
     try {
       const prevStock = Number(stockModalPackaging.currentStock) || 0;
       const newStock = prevStock + qty;
-      const prevTotal = Number(stockModalPackaging.totalAmount ?? (prevStock * (stockModalPackaging.averageCost || 0))) || 0;
-      const addedAmt = addStockAmount !== '' ? Number(addStockAmount) : (addStockRate !== '' ? Math.round(Number(addStockRate) * qty) : 0);
-      const newTotal = prevTotal + addedAmt;
-      const newAvgCost = newStock > 0 ? Number((newTotal / newStock).toFixed(2)) : (stockModalPackaging.averageCost || 0);
+      const prevUnitCost = (stockModalPackaging.averageCost && stockModalPackaging.averageCost > 0)
+        ? stockModalPackaging.averageCost
+        : (prevStock > 0 && stockModalPackaging.totalAmount ? stockModalPackaging.totalAmount / prevStock : 1);
+      const prevTotal = Number((prevStock * prevUnitCost).toFixed(2));
+      const addedAmt = addStockAmount !== '' ? Number(addStockAmount) : (addStockRate !== '' ? Math.round(Number(addStockRate) * qty) : Math.round(prevUnitCost * qty));
+      const newTotal = Number((prevTotal + addedAmt).toFixed(2));
+      const newAvgCost = newStock > 0 ? Number((newTotal / newStock).toFixed(2)) : prevUnitCost;
       const prevPurchases = Number(stockModalPackaging.totalPurchases || 0);
 
       await updateRawMaterial(stockModalPackaging.id, {
@@ -155,6 +159,7 @@ export const InventoryModule: React.FC = () => {
     strength: '',
     packCapacityKg: 40,
     openingStock: 0,
+    unitRate: 1 as number | '',
     totalAmount: 0,
     minimumStock: 100,
     reorderLevel: 100
@@ -169,6 +174,7 @@ export const InventoryModule: React.FC = () => {
       strength: '',
       packCapacityKg: 40,
       openingStock: 0,
+      unitRate: 1,
       totalAmount: 0,
       minimumStock: 100,
       reorderLevel: 100
@@ -202,7 +208,10 @@ export const InventoryModule: React.FC = () => {
   });
 
   const rawValuation = rawMaterials.reduce((acc, curr) => {
-    const amt = curr.totalAmount ?? (curr.currentStock * curr.averageCost);
+    const unitRate = (curr.averageCost && curr.averageCost > 0)
+      ? curr.averageCost
+      : (curr.currentStock > 0 && curr.totalAmount ? curr.totalAmount / curr.currentStock : 0);
+    const amt = curr.currentStock * unitRate;
     return acc + amt;
   }, 0);
   const finishedValuation = products.reduce((acc, curr) => acc + (curr.currentStockMT * curr.standardCostPerMT), 0);
@@ -551,7 +560,10 @@ export const InventoryModule: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {filteredPackagingItems.map(p => {
-                  const totalAmt = p.totalAmount ?? (p.currentStock * p.averageCost);
+                  const unitRate = (p.averageCost && p.averageCost > 0)
+                    ? p.averageCost
+                    : (p.currentStock > 0 && p.totalAmount ? Number((p.totalAmount / p.currentStock).toFixed(2)) : 1);
+                  const totalAmt = Number((p.currentStock * unitRate).toFixed(2));
                   const capacityKg = p.packCapacityKg || (p.strength && !isNaN(Number(p.strength)) ? Number(p.strength) : 40);
                   return (
                     <tr key={p.id} className="hover:bg-neutral-50/50 transition-colors">
@@ -586,7 +598,7 @@ export const InventoryModule: React.FC = () => {
                         <div>₹{totalAmt.toLocaleString('en-IN')}</div>
                         {p.currentStock > 0 && totalAmt > 0 && (
                           <div className="text-[10px] text-neutral-400 font-normal">
-                            (₹{(totalAmt / p.currentStock).toFixed(2)} / {p.unit})
+                            (₹{unitRate.toFixed(2)} / {p.unit})
                           </div>
                         )}
                       </td>
@@ -682,8 +694,9 @@ export const InventoryModule: React.FC = () => {
                 e.preventDefault();
                 setIsSubmitting(true);
                 const opStock = Number(newPackaging.openingStock) || 0;
-                const totAmt = Number(newPackaging.totalAmount) || 0;
-                const avgCost = opStock > 0 ? (totAmt / opStock) : totAmt;
+                const rate = newPackaging.unitRate !== '' ? Number(newPackaging.unitRate) : (opStock > 0 ? Number((Number(newPackaging.totalAmount) / opStock).toFixed(4)) : 0);
+                const totAmt = Number((opStock * rate).toFixed(2));
+                const avgCost = rate;
                 try {
                   await addRawMaterial({
                     sku: newPackaging.sku.trim(),
@@ -772,17 +785,46 @@ export const InventoryModule: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-neutral-600 mb-1">Opening Stock</label>
                   <input
                     type="number"
                     min="0"
                     value={newPackaging.openingStock}
-                    onChange={(e) => setNewPackaging({ ...newPackaging, openingStock: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      const r = newPackaging.unitRate !== '' ? Number(newPackaging.unitRate) : 0;
+                      setNewPackaging({
+                        ...newPackaging,
+                        openingStock: val as any,
+                        totalAmount: val !== '' && r > 0 ? Math.round(Number(val) * r) : newPackaging.totalAmount
+                      });
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
                     placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit Rate (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={newPackaging.unitRate}
+                    onChange={(e) => {
+                      const r = e.target.value === '' ? '' : Number(e.target.value);
+                      const st = Number(newPackaging.openingStock) || 0;
+                      setNewPackaging({
+                        ...newPackaging,
+                        unitRate: r,
+                        totalAmount: r !== '' && st > 0 ? Math.round(st * Number(r)) : (r === '' ? 0 : newPackaging.totalAmount)
+                      });
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                    placeholder="e.g. 1"
                   />
                 </div>
                 <div>
@@ -791,7 +833,15 @@ export const InventoryModule: React.FC = () => {
                     type="number"
                     min="0"
                     value={newPackaging.totalAmount}
-                    onChange={(e) => setNewPackaging({ ...newPackaging, totalAmount: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const tot = e.target.value === '' ? '' : Number(e.target.value);
+                      const st = Number(newPackaging.openingStock) || 0;
+                      setNewPackaging({
+                        ...newPackaging,
+                        totalAmount: tot as any,
+                        unitRate: tot !== '' && st > 0 ? Number((Number(tot) / st).toFixed(2)) : newPackaging.unitRate
+                      });
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
                     placeholder="0"
@@ -813,6 +863,16 @@ export const InventoryModule: React.FC = () => {
                     placeholder="100"
                   />
                 </div>
+              </div>
+
+              {/* Calculated Unit Rate preview */}
+              <div className="p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs font-medium">
+                <span className="text-neutral-600">Calculated Unit Rate:</span>
+                <span className="font-mono font-bold text-neutral-900">
+                  {Number(newPackaging.openingStock) > 0 && Number(newPackaging.totalAmount) > 0
+                    ? `₹${(Number(newPackaging.totalAmount) / Number(newPackaging.openingStock)).toFixed(2)} / ${newPackaging.unit}`
+                    : (newPackaging.unitRate !== '' ? `₹${Number(newPackaging.unitRate).toFixed(2)} / ${newPackaging.unit}` : `₹0 / ${newPackaging.unit}`)}
+                </span>
               </div>
 
               {/* Calculated Unit Rate preview */}
@@ -875,8 +935,10 @@ export const InventoryModule: React.FC = () => {
                 e.preventDefault();
                 setIsSubmitting(true);
                 const curStock = Number(editingPackaging.currentStock) || 0;
-                const totAmt = Number(editingPackaging.totalAmount ?? (curStock * (editingPackaging.averageCost || 0))) || 0;
-                const avgCost = curStock > 0 ? (totAmt / curStock) : totAmt;
+                const avgCost = (editingPackaging.averageCost && editingPackaging.averageCost > 0)
+                  ? editingPackaging.averageCost
+                  : (curStock > 0 && editingPackaging.totalAmount ? Number((Number(editingPackaging.totalAmount) / curStock).toFixed(4)) : 1);
+                const totAmt = Number((curStock * avgCost).toFixed(2));
                 try {
                   await updateRawMaterial(editingPackaging.id, {
                     sku: editingPackaging.sku,
@@ -957,14 +1019,42 @@ export const InventoryModule: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-neutral-600 mb-1">Current Stock</label>
                   <input
                     type="number"
                     min="0"
                     value={editingPackaging.currentStock}
-                    onChange={(e) => setEditingPackaging({ ...editingPackaging, currentStock: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const st = e.target.value === '' ? 0 : Number(e.target.value);
+                      const cost = editingPackaging.averageCost || (editingPackaging.currentStock > 0 && editingPackaging.totalAmount ? editingPackaging.totalAmount / editingPackaging.currentStock : 1);
+                      setEditingPackaging({ 
+                        ...editingPackaging, 
+                        currentStock: st,
+                        totalAmount: Math.round(st * cost)
+                      });
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit Cost (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={editingPackaging.averageCost ?? (editingPackaging.currentStock > 0 && editingPackaging.totalAmount ? Number((editingPackaging.totalAmount / editingPackaging.currentStock).toFixed(2)) : 1)}
+                    onChange={(e) => {
+                      const c = e.target.value === '' ? 0 : Number(e.target.value);
+                      const st = Number(editingPackaging.currentStock) || 0;
+                      setEditingPackaging({
+                        ...editingPackaging,
+                        averageCost: c,
+                        totalAmount: Math.round(st * c)
+                      });
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
                   />
@@ -975,7 +1065,15 @@ export const InventoryModule: React.FC = () => {
                     type="number"
                     min="0"
                     value={editingPackaging.totalAmount ?? Math.round(Number(editingPackaging.currentStock || 0) * Number(editingPackaging.averageCost || 0))}
-                    onChange={(e) => setEditingPackaging({ ...editingPackaging, totalAmount: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const tot = e.target.value === '' ? 0 : Number(e.target.value);
+                      const st = Number(editingPackaging.currentStock) || 0;
+                      setEditingPackaging({ 
+                        ...editingPackaging, 
+                        totalAmount: tot,
+                        averageCost: st > 0 ? Number((tot / st).toFixed(2)) : editingPackaging.averageCost
+                      });
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
                   />
@@ -998,12 +1096,10 @@ export const InventoryModule: React.FC = () => {
               </div>
 
               {/* Calculated Unit Rate preview */}
-              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs">
-                <span className="text-neutral-600 font-medium">Calculated Unit Rate:</span>
+              <div className="p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs font-medium">
+                <span className="text-neutral-600">Calculated Unit Rate:</span>
                 <span className="font-mono font-bold text-neutral-900">
-                  {Number(editingPackaging.currentStock) > 0 && Number(editingPackaging.totalAmount ?? (Number(editingPackaging.currentStock) * Number(editingPackaging.averageCost))) > 0
-                    ? `₹${(Number(editingPackaging.totalAmount ?? (Number(editingPackaging.currentStock) * Number(editingPackaging.averageCost))) / Number(editingPackaging.currentStock)).toFixed(2)} / ${editingPackaging.unit}`
-                    : '₹0 / Unit'}
+                  ₹{(editingPackaging.averageCost || (editingPackaging.currentStock > 0 && editingPackaging.totalAmount ? editingPackaging.totalAmount / editingPackaging.currentStock : 1)).toFixed(2)} / {editingPackaging.unit}
                 </span>
               </div>
 
@@ -1061,28 +1157,34 @@ export const InventoryModule: React.FC = () => {
             </div>
 
             {/* Current Stock Banner */}
-            <div className="p-4 bg-emerald-50/50 border-b border-emerald-100 grid grid-cols-3 gap-2 text-center">
-              <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
-                <span className="text-[10px] text-neutral-500 block uppercase font-medium">Current Stock</span>
-                <span className="font-mono font-bold text-neutral-900 text-xs">
-                  {stockModalPackaging.currentStock.toLocaleString('en-IN')} {stockModalPackaging.unit}
-                </span>
-              </div>
-              <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
-                <span className="text-[10px] text-neutral-500 block uppercase font-medium">Total Value</span>
-                <span className="font-mono font-bold text-neutral-900 text-xs">
-                  ₹{(stockModalPackaging.totalAmount ?? (stockModalPackaging.currentStock * (stockModalPackaging.averageCost || 0))).toLocaleString('en-IN')}
-                </span>
-              </div>
-              <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
-                <span className="text-[10px] text-neutral-500 block uppercase font-medium">Current Rate</span>
-                <span className="font-mono font-bold text-neutral-900 text-xs">
-                  {stockModalPackaging.currentStock > 0
-                    ? `₹${((stockModalPackaging.totalAmount ?? (stockModalPackaging.currentStock * (stockModalPackaging.averageCost || 0))) / stockModalPackaging.currentStock).toFixed(2)}`
-                    : `₹${(stockModalPackaging.averageCost || 0).toFixed(2)}`}
-                </span>
-              </div>
-            </div>
+            {(() => {
+              const curRate = (stockModalPackaging.averageCost && stockModalPackaging.averageCost > 0)
+                ? stockModalPackaging.averageCost
+                : (stockModalPackaging.currentStock > 0 && stockModalPackaging.totalAmount ? Number((stockModalPackaging.totalAmount / stockModalPackaging.currentStock).toFixed(2)) : 1);
+              const curTotal = Number((stockModalPackaging.currentStock * curRate).toFixed(2));
+              return (
+                <div className="p-4 bg-emerald-50/50 border-b border-emerald-100 grid grid-cols-3 gap-2 text-center">
+                  <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
+                    <span className="text-[10px] text-neutral-500 block uppercase font-medium">Current Stock</span>
+                    <span className="font-mono font-bold text-neutral-900 text-xs">
+                      {stockModalPackaging.currentStock.toLocaleString('en-IN')} {stockModalPackaging.unit}
+                    </span>
+                  </div>
+                  <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
+                    <span className="text-[10px] text-neutral-500 block uppercase font-medium">Total Value</span>
+                    <span className="font-mono font-bold text-neutral-900 text-xs">
+                      ₹{curTotal.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="p-2 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
+                    <span className="text-[10px] text-neutral-500 block uppercase font-medium">Current Rate</span>
+                    <span className="font-mono font-bold text-neutral-900 text-xs">
+                      ₹{curRate.toFixed(2)} / {stockModalPackaging.unit}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Form */}
             <form onSubmit={handleAddStockSubmit} className="p-4 space-y-3">
@@ -1151,21 +1253,41 @@ export const InventoryModule: React.FC = () => {
               {/* Live Preview Box */}
               {Number(addStockQty) > 0 && (
                 <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg space-y-1.5 animate-in fade-in">
-                  <div className="flex items-center justify-between text-[11px] text-neutral-600">
-                    <span>New Total Stock:</span>
-                    <span className="font-mono font-bold text-emerald-800 text-xs">
-                      {(stockModalPackaging.currentStock + Number(addStockQty)).toLocaleString('en-IN')} {stockModalPackaging.unit}
-                      <span className="ml-1 text-[10px] text-neutral-400 font-normal">
-                        (+{Number(addStockQty).toLocaleString('en-IN')})
-                      </span>
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-neutral-600">
-                    <span>New Total Valuation:</span>
-                    <span className="font-mono font-bold text-neutral-900">
-                      ₹{((stockModalPackaging.totalAmount ?? (stockModalPackaging.currentStock * (stockModalPackaging.averageCost || 0))) + (Number(addStockAmount) || (Number(addStockRate || 0) * Number(addStockQty)))).toLocaleString('en-IN')}
-                    </span>
-                  </div>
+                  {(() => {
+                    const curRate = (stockModalPackaging.averageCost && stockModalPackaging.averageCost > 0)
+                      ? stockModalPackaging.averageCost
+                      : (stockModalPackaging.currentStock > 0 && stockModalPackaging.totalAmount ? Number((stockModalPackaging.totalAmount / stockModalPackaging.currentStock).toFixed(2)) : 1);
+                    const curTotal = stockModalPackaging.currentStock * curRate;
+                    const addedAmt = addStockAmount !== '' ? Number(addStockAmount) : (addStockRate !== '' ? Number(addStockRate) * Number(addStockQty) : curRate * Number(addStockQty));
+                    const newTotalVal = curTotal + addedAmt;
+                    const newStock = stockModalPackaging.currentStock + Number(addStockQty);
+                    const newAvgRate = newStock > 0 ? newTotalVal / newStock : curRate;
+                    return (
+                      <>
+                        <div className="flex items-center justify-between text-[11px] text-neutral-600">
+                          <span>New Total Stock:</span>
+                          <span className="font-mono font-bold text-emerald-800 text-xs">
+                            {newStock.toLocaleString('en-IN')} {stockModalPackaging.unit}
+                            <span className="ml-1 text-[10px] text-neutral-400 font-normal">
+                              (+{Number(addStockQty).toLocaleString('en-IN')})
+                            </span>
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-neutral-600">
+                          <span>New Total Valuation:</span>
+                          <span className="font-mono font-bold text-neutral-900">
+                            ₹{Math.round(newTotalVal).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-neutral-600">
+                          <span>New Average Rate:</span>
+                          <span className="font-mono font-bold text-emerald-800">
+                            ₹{newAvgRate.toFixed(2)} / {stockModalPackaging.unit}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 
