@@ -289,10 +289,10 @@ export const ReportsAnalyticsModule: React.FC = () => {
                   <tr key={p.id} className="hover:bg-neutral-50/50">
                     <td className="p-3 font-semibold text-neutral-900">{p.productName}</td>
                     <td className="p-3 font-mono text-neutral-600">{p.sku}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{p.currentStockMT} MT</td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-500">{p.reservedStockMT} MT</td>
+                    <td className="p-3 text-right font-mono tabular-nums">{p.currentStockMT} {p.unit || 'MT'}</td>
+                    <td className="p-3 text-right font-mono tabular-nums text-neutral-500">{p.reservedStockMT} {p.unit || 'MT'}</td>
                     <td className="p-3 text-right font-mono tabular-nums font-bold text-emerald-700">
-                      {(p.currentStockMT - p.reservedStockMT).toFixed(1)} MT
+                      {(p.currentStockMT - p.reservedStockMT).toFixed(1)} {p.unit || 'MT'}
                     </td>
                     <td className="p-3 text-right font-mono tabular-nums font-bold">
                       ₹{(p.currentStockMT * p.standardCostPerMT).toLocaleString('en-IN')}
