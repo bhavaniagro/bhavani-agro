@@ -206,19 +206,19 @@ export const RawMaterialModule: React.FC = () => {
       {/* Raw Materials Table */}
       <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left min-w-[900px]">
+          <table className="w-full text-xs text-center min-w-[900px]">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                <th className="p-3">Material &amp; SKU</th>
-                <th className="p-3">Category &amp; Location</th>
-                <th className="p-3 text-right">Opening Stock</th>
-                <th className="p-3 text-right">Purchases</th>
-                <th className="p-3 text-right">Consumed</th>
-                <th className="p-3 text-right font-bold text-neutral-900">Current Stock</th>
-                <th className="p-3 text-right">Reserved</th>
-                <th className="p-3 text-right">Avail. to Use</th>
-                <th className="p-3">Reorder Alert</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="p-3 text-center">Material &amp; SKU</th>
+                <th className="p-3 text-center">Category &amp; Location</th>
+                <th className="p-3 text-center">Opening Stock</th>
+                <th className="p-3 text-center">Purchases</th>
+                <th className="p-3 text-center">Consumed</th>
+                <th className="p-3 text-center font-bold text-neutral-900">Current Stock</th>
+                <th className="p-3 text-center">Reserved</th>
+                <th className="p-3 text-center">Avail. to Use</th>
+                <th className="p-3 text-center">Reorder Alert</th>
+                <th className="p-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
@@ -228,47 +228,47 @@ export const RawMaterialModule: React.FC = () => {
 
                 return (
                   <tr key={rm.id} className="hover:bg-neutral-50/70 transition-colors">
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <div className="font-bold text-neutral-900">{rm.materialName}</div>
                       <div className="text-[10px] text-neutral-400 font-mono">{rm.sku} · Supplier: {rm.primarySupplier.split(' ')[0]}</div>
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <div className="text-neutral-700">{rm.category}</div>
                       <div className="text-[10px] text-neutral-400">{rm.storageLocation}</div>
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-500">
+                    <td className="p-3 text-center font-mono tabular-nums text-neutral-500">
                       {rm.openingStock} {rm.unit}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-emerald-700">
+                    <td className="p-3 text-center font-mono tabular-nums text-emerald-700">
                       {rm.totalPurchases} {rm.unit}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-600">
+                    <td className="p-3 text-center font-mono tabular-nums text-neutral-600">
                       {rm.totalConsumption} {rm.unit}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-neutral-900">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-neutral-900">
                       {rm.currentStock} {rm.unit}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-500">
+                    <td className="p-3 text-center font-mono tabular-nums text-neutral-500">
                       {rm.reservedStock} {rm.unit}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-semibold text-emerald-800">
+                    <td className="p-3 text-center font-mono tabular-nums font-semibold text-emerald-800">
                       {freeToUse.toFixed(1)} {rm.unit}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       {isBelowReorder ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                        <span className="inline-flex items-center justify-center gap-1 text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                           <AlertTriangle className="w-3 h-3" />
                           <span>Reorder (Min {rm.minimumStock})</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                        <span className="inline-flex items-center justify-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Adequate</span>
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                    <td className="p-3 text-center">
+                      <div className="flex items-center justify-center gap-1">
                         <button
                           onClick={() => setEditingRM(rm)}
                           title="Edit"
