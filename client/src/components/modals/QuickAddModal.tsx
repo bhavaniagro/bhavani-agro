@@ -39,11 +39,6 @@ export const QuickAddModal: React.FC = () => {
   // Form states
   const [soCustomer, setSoCustomer] = useState('');
   const [soOrderDate, setSoOrderDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
-  const [soDeliveryDate, setSoDeliveryDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 5);
-    return d.toISOString().split('T')[0];
-  });
   const [soProduct, setSoProduct] = useState('');
   const [soPackaging, setSoPackaging] = useState('');
   const [soPackagingId, setSoPackagingId] = useState('');
@@ -174,9 +169,6 @@ export const QuickAddModal: React.FC = () => {
   const resetFormState = () => {
     setSoCustomer('');
     setSoOrderDate(new Date().toISOString().split('T')[0]);
-    const nextD = new Date();
-    nextD.setDate(nextD.getDate() + 5);
-    setSoDeliveryDate(nextD.toISOString().split('T')[0]);
     setSoProduct('');
     setSoPackaging('');
     setSoPackagingId('');
@@ -265,7 +257,7 @@ export const QuickAddModal: React.FC = () => {
           customerId: cust.id,
           customerName: cust.customerName,
           orderDate: soOrderDate || new Date().toISOString().split('T')[0],
-          deliveryDate: soDeliveryDate || new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
+          deliveryDate: soOrderDate ? new Date(new Date(soOrderDate).getTime() + 5 * 86400000).toISOString().split('T')[0] : new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
           productId: prod.id,
           productName: prod.productName,
           packagingMaterial: soPackaging || undefined,
@@ -526,38 +518,18 @@ export const QuickAddModal: React.FC = () => {
                 </div>
               )}
 
-              {/* Order Date & Delivery Date */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-neutral-700 font-medium mb-1">
-                    Order Date <span className="text-red-500 font-bold">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={soOrderDate}
-                    onChange={(e) => {
-                      setSoOrderDate(e.target.value);
-                      if (e.target.value) {
-                        const nextD = new Date(e.target.value);
-                        nextD.setDate(nextD.getDate() + 5);
-                        setSoDeliveryDate(nextD.toISOString().split('T')[0]);
-                      }
-                    }}
-                    className="w-full border border-neutral-300 rounded p-2 text-xs font-mono bg-white outline-none focus:border-neutral-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-neutral-700 font-medium mb-1">
-                    Expected Delivery Date <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={soDeliveryDate}
-                    onChange={(e) => setSoDeliveryDate(e.target.value)}
-                    className="w-full border border-neutral-300 rounded p-2 text-xs font-mono bg-white outline-none focus:border-neutral-900"
-                  />
-                </div>
+              {/* Order Date */}
+              <div>
+                <label className="block text-neutral-700 font-medium mb-1">
+                  Order Date <span className="text-red-500 font-bold">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={soOrderDate}
+                  onChange={(e) => setSoOrderDate(e.target.value)}
+                  className="w-full border border-neutral-300 rounded p-2 text-xs font-mono bg-white outline-none focus:border-neutral-900"
+                />
               </div>
 
               <div>
