@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Warehouse, 
   Boxes, 
@@ -7,9 +7,16 @@ import {
   Search, 
   AlertTriangle,
   ArrowDownUp,
-  Download
+  Download,
+  Plus,
+  Edit,
+  Trash2,
+  X
 } from 'lucide-react';
 import { useERP } from '../../context/ERPContext';
+import { RawMaterial } from '../../types/erp';
+import { ConfirmModal } from '../modals/ConfirmModal';
+import { CustomSelect } from '../common/CustomSelect';
 import { ModuleHeader } from '../common/ModuleHeader';
 import { sortByLatest } from '../../utils/sortUtils';
 
@@ -18,18 +25,111 @@ export const InventoryModule: React.FC = () => {
     rawMaterials, 
     products, 
     productionBatches,
-    setActiveModule 
+    setActiveModule,
+    addRawMaterial,
+    updateRawMaterial,
+    deleteRawMaterial,
+    suppliers
   } = useERP();
 
   const [activeTab, setActiveTab] = useState<'all' | 'raw' | 'finished' | 'packaging' | 'damaged'>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
+  // Helper to compute next auto-incremented SKU code starting from PKG-1
+  const getNextPkgSku = (items: RawMaterial[]): string => {
+    const existingSkus = new Set(items.map(m => (m.sku || '').trim().toUpperCase()));
+    let maxNum = 0;
+    for (const item of items) {
+      if (item.sku) {
+        const match = item.sku.trim().match(/^PKG-(\d+)$/i);
+        if (match) {
+          const val = parseInt(match[1], 10);
+          if (!isNaN(val) && val < 1000 && val > maxNum) {
+            maxNum = val;
+          }
+        }
+      }
+    }
+    let nextNum = maxNum + 1;
+    while (existingSkus.has(`PKG-${nextNum}`)) {
+      nextNum++;
+    }
+    return `PKG-${nextNum}`;
+  };
+
+  // Modal states for Packaging Material
+  const [isAddPackagingOpen, setIsAddPackagingOpen] = useState(false);
+  const [editingPackaging, setEditingPackaging] = useState<RawMaterial | null>(null);
+  const [deletingPackagingId, setDeletingPackagingId] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Add Packaging Material Form state
+  const [newPackaging, setNewPackaging] = useState(() => ({
+    sku: getNextPkgSku(rawMaterials),
+    materialName: '',
+    category: 'Packaging' as RawMaterial['category'],
+    unit: 'Bags' as RawMaterial['unit'],
+    openingStock: 0,
+    averageCost: 0,
+    minimumStock: 100,
+    reorderLevel: 100,
+    storageLocation: 'Packaging Store - Shed D',
+    primarySupplier: ''
+  }));
+
+  const resetPackagingForm = () => {
+    setNewPackaging({
+      sku: getNextPkgSku(rawMaterials),
+      materialName: '',
+      category: 'Packaging',
+      unit: 'Bags',
+      openingStock: 0,
+      averageCost: 0,
+      minimumStock: 100,
+      reorderLevel: 100,
+      storageLocation: 'Packaging Store - Shed D',
+      primarySupplier: ''
+    });
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isAddPackagingOpen) setIsAddPackagingOpen(false);
+        if (editingPackaging) setEditingPackaging(null);
+        if (deletingPackagingId) setDeletingPackagingId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAddPackagingOpen, editingPackaging, deletingPackagingId]);
+
   const packagingItems = sortByLatest(rawMaterials.filter(r => r.category === 'Packaging'));
   const rawMineralItems = sortByLatest(rawMaterials.filter(r => r.category !== 'Packaging'));
+
+  const filteredPackagingItems = packagingItems.filter(p => {
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.toLowerCase();
+    return (
+      p.materialName.toLowerCase().includes(term) ||
+      (p.sku && p.sku.toLowerCase().includes(term)) ||
+      (p.storageLocation && p.storageLocation.toLowerCase().includes(term)) ||
+      (p.primarySupplier && p.primarySupplier.toLowerCase().includes(term))
+    );
+  });
 
   const rawValuation = rawMaterials.reduce((acc, curr) => acc + (curr.currentStock * curr.averageCost), 0);
   const finishedValuation = products.reduce((acc, curr) => acc + (curr.currentStockMT * curr.standardCostPerMT), 0);
   const grandValuation = rawValuation + finishedValuation;
+
+  const supplierOptions = [
+    { value: '', label: '-- Select Supplier (Optional) --' },
+    ...suppliers.map(s => ({
+      value: s.supplierName,
+      label: s.supplierName,
+      sublabel: (Array.isArray(s.materialSupplied) ? s.materialSupplied.join(', ') : s.materialSupplied) || undefined
+    }))
+  ];
 
   return (
     <div className="space-y-6">
@@ -101,6 +201,17 @@ export const InventoryModule: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <button
+            onClick={() => {
+              resetPackagingForm();
+              setIsAddPackagingOpen(true);
+            }}
+            className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Packaging Material</span>
+          </button>
+
+          <button
             onClick={() => setActiveModule('Reports & Analytics')}
             className="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
           >
@@ -124,7 +235,7 @@ export const InventoryModule: React.FC = () => {
               </div>
               <button
                 onClick={() => setActiveTab('raw')}
-                className="text-emerald-700 font-semibold text-[11px] hover:underline pt-1 block"
+                className="text-emerald-700 font-semibold text-[11px] hover:underline pt-1 block cursor-pointer"
               >
                 View Raw Material Ledger →
               </button>
@@ -140,7 +251,7 @@ export const InventoryModule: React.FC = () => {
               </div>
               <button
                 onClick={() => setActiveTab('finished')}
-                className="text-emerald-700 font-semibold text-[11px] hover:underline pt-1 block"
+                className="text-emerald-700 font-semibold text-[11px] hover:underline pt-1 block cursor-pointer"
               >
                 View Finished Goods Ledger →
               </button>
@@ -154,12 +265,24 @@ export const InventoryModule: React.FC = () => {
               <div className="text-[11px] text-neutral-600">
                 50kg HDPE printed bags, 25kg paper bags, liners &amp; thread cones.
               </div>
-              <button
-                onClick={() => setActiveTab('packaging')}
-                className="text-emerald-700 font-semibold text-[11px] hover:underline pt-1 block"
-              >
-                View Packaging Store →
-              </button>
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  onClick={() => setActiveTab('packaging')}
+                  className="text-emerald-700 font-semibold text-[11px] hover:underline block cursor-pointer"
+                >
+                  View Packaging Store →
+                </button>
+                <button
+                  onClick={() => {
+                    resetPackagingForm();
+                    setIsAddPackagingOpen(true);
+                  }}
+                  className="text-neutral-700 hover:text-emerald-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add Material</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -314,44 +437,486 @@ export const InventoryModule: React.FC = () => {
 
       {/* PACKAGING TAB */}
       {activeTab === 'packaging' && (
-        <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-          <table className="w-full text-xs text-left">
-            <thead>
-              <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Packaging Material</th>
-                <th className="p-3">Storage Section</th>
-                <th className="p-3 text-right">Current Stock</th>
-                <th className="p-3 text-right">Unit Cost</th>
-                <th className="p-3 text-right font-bold">Total Valuation</th>
-                <th className="p-3">Reorder Threshold</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {packagingItems.map(p => (
-                <tr key={p.id} className="hover:bg-neutral-50/50">
-                  <td className="p-3 font-semibold text-neutral-900">{p.materialName}</td>
-                  <td className="p-3 text-neutral-700">{p.storageLocation}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
-                    {p.currentStock} {p.unit}
-                  </td>
-                  <td className="p-3 text-right font-mono tabular-nums">₹{p.averageCost}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold">
-                    ₹{(p.currentStock * p.averageCost).toLocaleString('en-IN')}
-                  </td>
-                  <td className="p-3 font-mono text-neutral-600">Min {p.minimumStock} {p.unit}</td>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between bg-neutral-50 p-3 rounded-lg border border-neutral-200">
+            <div>
+              <div className="font-semibold text-neutral-800 text-xs">
+                Packaging Material Stores &amp; Stock Ledger
+              </div>
+              <div className="text-[11px] text-neutral-500">
+                Track bags, liners, rolls, adhesives, strapping, and packing consumables.
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                resetPackagingForm();
+                setIsAddPackagingOpen(true);
+              }}
+              className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Packaging Material</span>
+            </button>
+          </div>
+
+          <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
+                  <th className="p-3">Packaging Material</th>
+                  <th className="p-3">Storage Section</th>
+                  <th className="p-3 text-right">Current Stock</th>
+                  <th className="p-3 text-right">Unit Cost</th>
+                  <th className="p-3 text-right font-bold text-neutral-900">Total Valuation</th>
+                  <th className="p-3">Reorder Threshold</th>
+                  <th className="p-3 text-right">Actions</th>
                 </tr>
-              ))}
-              {packagingItems.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-neutral-500">
-                    <p className="text-xs">No packaging material inventory found.</p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {filteredPackagingItems.map(p => (
+                  <tr key={p.id} className="hover:bg-neutral-50/50 transition-colors">
+                    <td className="p-3">
+                      <div className="font-semibold text-neutral-900">{p.materialName}</div>
+                      <div className="text-[10px] text-neutral-400 font-mono flex items-center gap-1.5 mt-0.5">
+                        <span className="bg-neutral-100 px-1 rounded text-neutral-600">{p.sku}</span>
+                        {p.primarySupplier && (
+                          <span className="text-neutral-500">· {p.primarySupplier}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-3 text-neutral-700">{p.storageLocation}</td>
+                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                      {p.currentStock.toLocaleString('en-IN')} {p.unit}
+                    </td>
+                    <td className="p-3 text-right font-mono tabular-nums">₹{p.averageCost.toLocaleString('en-IN')}</td>
+                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                      ₹{(p.currentStock * p.averageCost).toLocaleString('en-IN')}
+                    </td>
+                    <td className="p-3">
+                      {p.currentStock <= p.minimumStock ? (
+                        <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 inline-block font-mono">
+                          ⚠️ Below Reorder (Min {p.minimumStock} {p.unit})
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-neutral-600 font-mono">
+                          Min {p.minimumStock} {p.unit}
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => setEditingPackaging(p)}
+                          className="p-1 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded cursor-pointer transition-colors"
+                          title="Edit packaging material"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setDeletingPackagingId(p.id)}
+                          className="p-1 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition-colors"
+                          title="Delete packaging material"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filteredPackagingItems.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="p-8 text-center text-neutral-500">
+                      <p className="text-xs mb-3">No packaging material inventory found.</p>
+                      <button
+                        onClick={() => {
+                          resetPackagingForm();
+                          setIsAddPackagingOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Packaging Material</span>
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
+
+      {/* Add Packaging Material Modal */}
+      {isAddPackagingOpen && (
+        <div 
+          onClick={(e) => { if (e.target === e.currentTarget) setIsAddPackagingOpen(false); }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 overflow-y-auto"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-neutral-200 rounded-xl shadow-xl max-w-lg w-full overflow-hidden text-xs my-auto animate-in fade-in zoom-in-95 duration-150"
+          >
+            <div className="flex items-center justify-between p-4 border-b border-neutral-200 bg-neutral-50">
+              <div className="flex items-center gap-2">
+                <PackageCheck className="w-4 h-4 text-emerald-700" />
+                <span className="font-bold text-neutral-900 text-sm">Add New Packaging Material</span>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setIsAddPackagingOpen(false)} 
+                className="text-neutral-400 hover:text-neutral-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSubmitting(true);
+                try {
+                  await addRawMaterial({
+                    sku: newPackaging.sku.trim(),
+                    materialName: newPackaging.materialName.trim(),
+                    category: 'Packaging',
+                    unit: newPackaging.unit,
+                    minimumStock: Number(newPackaging.minimumStock) || 0,
+                    maximumStock: (Number(newPackaging.minimumStock) || 0) * 3,
+                    openingStock: Number(newPackaging.openingStock) || 0,
+                    averageCost: Number(newPackaging.averageCost) || 0,
+                    storageLocation: newPackaging.storageLocation.trim() || 'Packaging Store',
+                    primarySupplier: newPackaging.primarySupplier.trim(),
+                    reorderLevel: Number(newPackaging.reorderLevel || newPackaging.minimumStock) || 0
+                  });
+                  setIsAddPackagingOpen(false);
+                  resetPackagingForm();
+                  setActiveTab('packaging');
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              className="p-4 space-y-3 max-h-[80vh] overflow-y-auto"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">
+                    SKU Code <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newPackaging.sku}
+                    onChange={(e) => setNewPackaging({ ...newPackaging, sku: e.target.value })}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                    placeholder="e.g. PKG-1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">
+                    Packaging Material Name <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newPackaging.materialName}
+                    onChange={(e) => setNewPackaging({ ...newPackaging, materialName: e.target.value })}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                    placeholder="e.g. 50kg HDPE Woven Bags"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Packaging Unit</label>
+                  <CustomSelect
+                    value={newPackaging.unit}
+                    onChange={(val) => setNewPackaging({ ...newPackaging, unit: val as any })}
+                    options={['Bags', 'Units', 'NOS', 'KG', 'MT', 'Liters']}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Primary Supplier</label>
+                  <CustomSelect
+                    value={newPackaging.primarySupplier}
+                    onChange={(val) => setNewPackaging({ ...newPackaging, primarySupplier: val })}
+                    options={supplierOptions}
+                    placeholder="-- Select Supplier --"
+                    searchable
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-neutral-600 mb-1">Storage Location / Section</label>
+                <input
+                  type="text"
+                  value={newPackaging.storageLocation}
+                  onChange={(e) => setNewPackaging({ ...newPackaging, storageLocation: e.target.value })}
+                  className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                  placeholder="e.g. Packaging Store Shed D - Rack 1"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Opening Stock</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={newPackaging.openingStock}
+                    onChange={(e) => setNewPackaging({ ...newPackaging, openingStock: Number(e.target.value) })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit Cost (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={newPackaging.averageCost}
+                    onChange={(e) => setNewPackaging({ ...newPackaging, averageCost: Number(e.target.value) })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Min Threshold</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={newPackaging.minimumStock}
+                    onChange={(e) => setNewPackaging({ 
+                      ...newPackaging, 
+                      minimumStock: Number(e.target.value),
+                      reorderLevel: Number(e.target.value)
+                    })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                    placeholder="100"
+                  />
+                </div>
+              </div>
+
+              {/* Total Valuation Live preview */}
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs">
+                <span className="text-neutral-600 font-medium">Estimated Initial Stock Valuation:</span>
+                <span className="font-mono font-bold text-neutral-900">
+                  ₹{((Number(newPackaging.openingStock) || 0) * (Number(newPackaging.averageCost) || 0)).toLocaleString('en-IN')}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+                <button 
+                  type="button" 
+                  onClick={() => setIsAddPackagingOpen(false)} 
+                  className="px-3 py-1.5 bg-white border border-neutral-300 hover:bg-neutral-50 rounded text-xs font-medium cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  disabled={isSubmitting} 
+                  className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 transition-colors"
+                >
+                  {isSubmitting ? 'Saving...' : 'Add Packaging Material'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Packaging Material Modal */}
+      {editingPackaging && (
+        <div 
+          onClick={(e) => { if (e.target === e.currentTarget) setEditingPackaging(null); }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 overflow-y-auto"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-neutral-200 rounded-xl shadow-xl max-w-lg w-full overflow-hidden text-xs my-auto animate-in fade-in zoom-in-95 duration-150"
+          >
+            <div className="flex items-center justify-between p-4 border-b border-neutral-200 bg-neutral-50">
+              <div className="flex items-center gap-2">
+                <Edit className="w-4 h-4 text-neutral-700" />
+                <span className="font-bold text-neutral-900 text-sm">Edit Packaging Material: {editingPackaging.sku}</span>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setEditingPackaging(null)} 
+                className="text-neutral-400 hover:text-neutral-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSubmitting(true);
+                try {
+                  await updateRawMaterial(editingPackaging.id, {
+                    sku: editingPackaging.sku,
+                    materialName: editingPackaging.materialName,
+                    unit: editingPackaging.unit,
+                    currentStock: Number(editingPackaging.currentStock) || 0,
+                    averageCost: Number(editingPackaging.averageCost) || 0,
+                    minimumStock: Number(editingPackaging.minimumStock) || 0,
+                    reorderLevel: Number(editingPackaging.minimumStock) || 0,
+                    storageLocation: editingPackaging.storageLocation,
+                    primarySupplier: editingPackaging.primarySupplier
+                  });
+                  setEditingPackaging(null);
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              className="p-4 space-y-3 max-h-[80vh] overflow-y-auto"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">
+                    SKU Code <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingPackaging.sku}
+                    onChange={(e) => setEditingPackaging({ ...editingPackaging, sku: e.target.value })}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">
+                    Packaging Material Name <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingPackaging.materialName}
+                    onChange={(e) => setEditingPackaging({ ...editingPackaging, materialName: e.target.value })}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Packaging Unit</label>
+                  <CustomSelect
+                    value={editingPackaging.unit}
+                    onChange={(val) => setEditingPackaging({ ...editingPackaging, unit: val as any })}
+                    options={['Bags', 'Units', 'NOS', 'KG', 'MT', 'Liters']}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Primary Supplier</label>
+                  <CustomSelect
+                    value={editingPackaging.primarySupplier}
+                    onChange={(val) => setEditingPackaging({ ...editingPackaging, primarySupplier: val })}
+                    options={supplierOptions}
+                    placeholder="-- Select Supplier --"
+                    searchable
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-neutral-600 mb-1">Storage Location / Section</label>
+                <input
+                  type="text"
+                  value={editingPackaging.storageLocation}
+                  onChange={(e) => setEditingPackaging({ ...editingPackaging, storageLocation: e.target.value })}
+                  className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Current Stock</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editingPackaging.currentStock}
+                    onChange={(e) => setEditingPackaging({ ...editingPackaging, currentStock: Number(e.target.value) })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit Cost (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editingPackaging.averageCost}
+                    onChange={(e) => setEditingPackaging({ ...editingPackaging, averageCost: Number(e.target.value) })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Min Threshold</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editingPackaging.minimumStock}
+                    onChange={(e) => setEditingPackaging({ 
+                      ...editingPackaging, 
+                      minimumStock: Number(e.target.value),
+                      reorderLevel: Number(e.target.value)
+                    })}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900 font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Total Valuation Live preview */}
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs">
+                <span className="text-neutral-600 font-medium">Updated Stock Valuation:</span>
+                <span className="font-mono font-bold text-neutral-900">
+                  ₹{((Number(editingPackaging.currentStock) || 0) * (Number(editingPackaging.averageCost) || 0)).toLocaleString('en-IN')}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+                <button 
+                  type="button" 
+                  onClick={() => setEditingPackaging(null)} 
+                  className="px-3 py-1.5 bg-white border border-neutral-300 hover:bg-neutral-50 rounded text-xs font-medium cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  disabled={isSubmitting} 
+                  className="px-4 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-xs font-semibold cursor-pointer shadow-xs disabled:opacity-50 transition-colors"
+                >
+                  {isSubmitting ? 'Saving...' : 'Update Packaging Material'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!deletingPackagingId}
+        title="Delete Packaging Material"
+        message="Are you sure you want to delete this packaging material from inventory? This action cannot be undone."
+        onConfirm={async () => {
+          if (deletingPackagingId) {
+            await deleteRawMaterial(deletingPackagingId);
+            setDeletingPackagingId(null);
+          }
+        }}
+        onClose={() => setDeletingPackagingId(null)}
+      />
     </div>
   );
 };
