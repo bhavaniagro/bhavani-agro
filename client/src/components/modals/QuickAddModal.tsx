@@ -224,7 +224,7 @@ export const QuickAddModal: React.FC = () => {
           return;
         }
         if (!soQuantity || Number(soQuantity) <= 0) {
-          setCreditError('Please enter a valid quantity in MT.');
+          setCreditError('Please enter a valid quantity.');
           return;
         }
         const total = estOrderTotal;
@@ -545,7 +545,7 @@ export const QuickAddModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Quantity (MT) <span className="text-red-500 font-bold">*</span>
+                    Quantity <span className="text-red-500 font-bold">*</span>
                   </label>
                   <input
                     type="number"
@@ -569,7 +569,7 @@ export const QuickAddModal: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Selling Rate (₹ / MT) <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
+                    Selling Rate (₹) <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
                   </label>
                   <input
                     type="number"
