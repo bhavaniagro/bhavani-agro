@@ -41,10 +41,25 @@ export const QuickAddModal: React.FC = () => {
   const [soProduct, setSoProduct] = useState('');
   const [soQuantity, setSoQuantity] = useState<number | ''>('');
   const [soRate, setSoRate] = useState<number | ''>('');
+  const [useCgstSgst, setUseCgstSgst] = useState(true);
+  const [cgstSgstRate, setCgstSgstRate] = useState<number>(2.5); // 2.5% each (5% total) or 9% each (18% total)
+  const [useIgst, setUseIgst] = useState(false);
+  const [igstRate, setIgstRate] = useState<number>(5); // 5% or 9% or 18%
 
   const selectedSoCustomer = customers.find(c => c.id === soCustomer) || null;
   const selectedSoProduct = products.find(p => p.id === soProduct) || null;
-  const estOrderTotal = Number(soQuantity || 0) * Number(soRate || selectedSoProduct?.sellingPricePerMT || 0) * 1.05;
+
+  // Auto-calculated Subtotal (without GST)
+  const soSubtotal = Number(soQuantity || 0) * Number(soRate || selectedSoProduct?.sellingPricePerMT || 0);
+
+  // Dynamic GST calculations
+  const cgstAmount = useCgstSgst ? soSubtotal * (cgstSgstRate / 100) : 0;
+  const sgstAmount = useCgstSgst ? soSubtotal * (cgstSgstRate / 100) : 0;
+  const igstAmount = useIgst ? soSubtotal * (igstRate / 100) : 0;
+
+  const totalGstAmount = (useCgstSgst ? (cgstAmount + sgstAmount) : 0) + (useIgst ? igstAmount : 0);
+  const totalTaxPercent = (useCgstSgst ? cgstSgstRate * 2 : 0) + (useIgst ? igstRate : 0);
+  const estOrderTotal = soSubtotal + totalGstAmount;
 
   const currentCredit = useMemo(() => {
     return selectedSoCustomer ? getCustomerCredit(selectedSoCustomer) : { creditLimit: 0, usedCredit: 0, availableCredit: 0, orderCount: 0 };
@@ -55,7 +70,7 @@ export const QuickAddModal: React.FC = () => {
   // Clear credit error on input change or modal toggle
   useEffect(() => {
     setCreditError(null);
-  }, [soCustomer, soProduct, soQuantity, soRate, isQuickAddOpen]);
+  }, [soCustomer, soProduct, soQuantity, soRate, useCgstSgst, cgstSgstRate, useIgst, igstRate, isQuickAddOpen]);
 
   const [poSupplier, setPoSupplier] = useState('');
   const [poMaterial, setPoMaterial] = useState('');
@@ -110,6 +125,10 @@ export const QuickAddModal: React.FC = () => {
     setSoProduct('');
     setSoQuantity('');
     setSoRate('');
+    setUseCgstSgst(true);
+    setCgstSgstRate(2.5);
+    setUseIgst(false);
+    setIgstRate(5);
     setPoSupplier('');
     setPoMaterial('');
     setPoQuantity('');
@@ -193,7 +212,7 @@ export const QuickAddModal: React.FC = () => {
           quantityMT: Number(soQuantity),
           ratePerMT: Number(soRate || prod.sellingPricePerMT),
           discountPercent: 0,
-          taxPercent: 5,
+          taxPercent: totalTaxPercent,
           totalAmount: total,
           paymentTerms: cust.paymentTerms,
           shippingAddress: cust.shippingAddress,
@@ -496,10 +515,163 @@ export const QuickAddModal: React.FC = () => {
                     className="w-full border border-neutral-300 rounded p-2"
                   />
                 </div>
-                <div className="flex flex-col justify-end">
-                  <div className="text-[11px] text-neutral-500">Est. Total with 5% GST:</div>
-                  <div className="font-bold text-sm text-neutral-900 font-mono mt-0.5">
-                    ₹{((Number(soQuantity || 0) * Number(soRate || 0)) * 1.05).toLocaleString('en-IN')}
+                <div>
+                  <label className="block text-neutral-700 font-medium mb-1">
+                    Total Amount (₹) <span className="text-[11px] text-neutral-500 font-normal">(Without GST)</span>
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    disabled
+                    value={soSubtotal > 0 ? `₹${soSubtotal.toLocaleString('en-IN')}` : '₹0'}
+                    className="w-full border border-neutral-200 rounded p-2 bg-neutral-100 text-neutral-800 font-mono font-bold cursor-not-allowed select-none"
+                  />
+                </div>
+              </div>
+
+              {/* GST Type & Rate Selection (Multiple Select: CGST/SGST, IGST, or both) */}
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-neutral-800">
+                    GST Selection
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold text-emerald-700">
+                    GST: ₹{totalGstAmount.toLocaleString('en-IN')} ({totalTaxPercent}%)
+                  </span>
+                </div>
+
+                {/* Multiple select checkboxes */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {/* CGST / SGST Option Card */}
+                  <div className={`p-2.5 rounded-md border transition-all ${
+                    useCgstSgst 
+                      ? 'bg-white border-emerald-400 shadow-2xs ring-1 ring-emerald-200' 
+                      : 'bg-neutral-50 border-neutral-200 opacity-80'
+                  }`}>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={useCgstSgst}
+                        onChange={(e) => setUseCgstSgst(e.target.checked)}
+                        className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-neutral-300 cursor-pointer accent-emerald-600"
+                      />
+                      <span className="font-semibold text-xs text-neutral-900">
+                        CGST / SGST
+                      </span>
+                    </label>
+
+                    {useCgstSgst && (
+                      <div className="mt-2 pl-6 space-y-1.5 animate-in fade-in duration-150">
+                        <div className="text-[11px] text-neutral-600 font-medium">Select Rate:</div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCgstSgstRate(2.5)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              cgstSgstRate === 2.5
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            2.5% (5% Total)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCgstSgstRate(9)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              cgstSgstRate === 9
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            9% (18% Total)
+                          </button>
+                        </div>
+                        <div className="text-[10px] text-neutral-500 font-mono pt-1">
+                          CGST ({cgstSgstRate}%): ₹{cgstAmount.toLocaleString('en-IN')} + SGST ({cgstSgstRate}%): ₹{sgstAmount.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* IGST Option Card */}
+                  <div className={`p-2.5 rounded-md border transition-all ${
+                    useIgst 
+                      ? 'bg-white border-emerald-400 shadow-2xs ring-1 ring-emerald-200' 
+                      : 'bg-neutral-50 border-neutral-200 opacity-80'
+                  }`}>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={useIgst}
+                        onChange={(e) => setUseIgst(e.target.checked)}
+                        className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-neutral-300 cursor-pointer accent-emerald-600"
+                      />
+                      <span className="font-semibold text-xs text-neutral-900">
+                        IGST
+                      </span>
+                    </label>
+
+                    {useIgst && (
+                      <div className="mt-2 pl-6 space-y-1.5 animate-in fade-in duration-150">
+                        <div className="text-[11px] text-neutral-600 font-medium">Select Rate:</div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setIgstRate(5)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              igstRate === 5
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            5%
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIgstRate(9)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              igstRate === 9
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            9%
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIgstRate(18)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              igstRate === 18
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            18%
+                          </button>
+                        </div>
+                        <div className="text-[10px] text-neutral-500 font-mono pt-1">
+                          IGST ({igstRate}%): ₹{igstAmount.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Order Summary Footer */}
+                <div className="pt-2 border-t border-neutral-200/80 flex items-center justify-between text-xs">
+                  <div className="text-neutral-600 text-[11px]">
+                    <span>Without GST: </span>
+                    <span className="font-mono font-semibold text-neutral-800">₹{soSubtotal.toLocaleString('en-IN')}</span>
+                    {totalGstAmount > 0 && (
+                      <span className="text-emerald-700 font-mono font-medium"> + GST: ₹{totalGstAmount.toLocaleString('en-IN')}</span>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-neutral-500">Est. Total with GST: </span>
+                    <span className="font-bold text-sm text-neutral-900 font-mono">
+                      ₹{estOrderTotal.toLocaleString('en-IN')}
+                    </span>
                   </div>
                 </div>
               </div>
