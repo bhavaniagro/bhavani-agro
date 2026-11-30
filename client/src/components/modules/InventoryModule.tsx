@@ -207,13 +207,45 @@ export const InventoryModule: React.FC = () => {
     );
   });
 
-  const rawValuation = rawMaterials.reduce((acc, curr) => {
+  const filteredRawMineralItems = rawMineralItems.filter(r => {
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.toLowerCase();
+    return (
+      r.materialName.toLowerCase().includes(term) ||
+      (r.sku && r.sku.toLowerCase().includes(term)) ||
+      (r.category && r.category.toLowerCase().includes(term)) ||
+      (r.storageLocation && r.storageLocation.toLowerCase().includes(term))
+    );
+  });
+
+  const filteredProducts = sortByLatest(products).filter(p => {
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.toLowerCase();
+    return (
+      p.productName.toLowerCase().includes(term) ||
+      (p.sku && p.sku.toLowerCase().includes(term)) ||
+      (p.category && p.category.toLowerCase().includes(term)) ||
+      (p.storageLocation && p.storageLocation.toLowerCase().includes(term))
+    );
+  });
+
+  const rawMineralValuation = rawMineralItems.reduce((acc, curr) => {
     const unitRate = (curr.averageCost && curr.averageCost > 0)
       ? curr.averageCost
       : (curr.currentStock > 0 && curr.totalAmount ? curr.totalAmount / curr.currentStock : 0);
-    const amt = curr.currentStock * unitRate;
+    const amt = curr.totalAmount || (curr.currentStock * unitRate);
     return acc + amt;
   }, 0);
+
+  const packagingValuation = packagingItems.reduce((acc, curr) => {
+    const unitRate = (curr.averageCost && curr.averageCost > 0)
+      ? curr.averageCost
+      : (curr.currentStock > 0 && curr.totalAmount ? curr.totalAmount / curr.currentStock : 1);
+    const amt = curr.totalAmount || (curr.currentStock * unitRate);
+    return acc + amt;
+  }, 0);
+
+  const rawValuation = rawMineralValuation + packagingValuation;
   const finishedValuation = products.reduce((acc, curr) => acc + (curr.currentStockMT * curr.standardCostPerMT), 0);
   const grandValuation = rawValuation + finishedValuation;
 
@@ -314,7 +346,7 @@ export const InventoryModule: React.FC = () => {
             <div className="bg-white border border-neutral-200 rounded-xl p-4 text-xs space-y-2">
               <div className="text-neutral-500 font-medium">Raw Material Inventory Valuation</div>
               <div className="text-xl font-bold font-mono text-neutral-900">
-                ₹{rawValuation.toLocaleString('en-IN')}
+                ₹{rawMineralValuation.toLocaleString('en-IN')}
               </div>
               <div className="text-[11px] text-neutral-600">
                 Ores, lignite, microbial inoculants, binders &amp; chemical additives.
@@ -344,9 +376,14 @@ export const InventoryModule: React.FC = () => {
             </div>
 
             <div className="bg-white border border-neutral-200 rounded-xl p-4 text-xs space-y-2">
-              <div className="text-neutral-500 font-medium">Packaging Stock (Bags &amp; Jumbo)</div>
-              <div className="text-xl font-bold font-mono text-neutral-900">
-                {packagingItems.reduce((acc, curr) => acc + curr.currentStock, 0).toLocaleString('en-IN')} Units
+              <div className="text-neutral-500 font-medium">Packaging Stock &amp; Valuation</div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl font-bold font-mono text-neutral-900">
+                  {packagingItems.reduce((acc, curr) => acc + curr.currentStock, 0).toLocaleString('en-IN')} Units
+                </span>
+                <span className="text-xs font-mono font-semibold text-emerald-700">
+                  (₹{packagingValuation.toLocaleString('en-IN')})
+                </span>
               </div>
               <div className="text-[11px] text-neutral-600">
                 50kg HDPE printed bags, 25kg paper bags, liners &amp; thread cones.
@@ -374,8 +411,11 @@ export const InventoryModule: React.FC = () => {
 
           {/* Quick Valuation Table */}
           <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-            <div className="p-3 bg-neutral-50 border-b border-neutral-200 font-semibold text-xs text-neutral-700">
-              High-Valuation Inventory Breakdown
+            <div className="p-3 bg-neutral-50 border-b border-neutral-200 font-semibold text-xs text-neutral-700 flex items-center justify-between">
+              <span>Plant Inventory &amp; Valuation Breakdown</span>
+              <span className="text-[11px] font-mono font-normal text-neutral-500">
+                Total: {filteredProducts.length + filteredRawMineralItems.length + filteredPackagingItems.length} items
+              </span>
             </div>
             <table className="w-full text-xs text-left">
               <thead>
@@ -389,31 +429,83 @@ export const InventoryModule: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
-                {sortByLatest(products).map(p => (
-                  <tr key={p.id} className="hover:bg-neutral-50/50">
+                {/* 1. Finished Goods */}
+                {filteredProducts.map(p => (
+                  <tr key={`fg-${p.id}`} className="hover:bg-neutral-50/50">
                     <td className="p-3 font-semibold text-neutral-900">{p.productName}</td>
-                    <td className="p-3 text-neutral-600">Finished Goods</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{p.currentStockMT} MT</td>
-                    <td className="p-3 text-right font-mono tabular-nums">₹{p.standardCostPerMT}</td>
+                    <td className="p-3 text-neutral-600">
+                      <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-medium border border-blue-200">
+                        Finished Goods
+                      </span>
+                    </td>
+                    <td className="p-3 text-right font-mono tabular-nums font-semibold">
+                      {p.currentStockMT} {p.unit || 'MT'}
+                    </td>
+                    <td className="p-3 text-right font-mono tabular-nums">
+                      ₹{p.standardCostPerMT.toLocaleString('en-IN')}
+                    </td>
                     <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
                       ₹{(p.currentStockMT * p.standardCostPerMT).toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-neutral-600">{p.storageLocation}</td>
+                    <td className="p-3 text-neutral-600">{p.storageLocation || 'Warehouse'}</td>
                   </tr>
                 ))}
-                {rawMineralItems.slice(0, 4).map(r => (
-                  <tr key={r.id} className="hover:bg-neutral-50/50">
+
+                {/* 2. Raw Materials */}
+                {filteredRawMineralItems.map(r => (
+                  <tr key={`rm-${r.id}`} className="hover:bg-neutral-50/50">
                     <td className="p-3 font-semibold text-neutral-900">{r.materialName}</td>
-                    <td className="p-3 text-neutral-600">Raw Material</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{r.currentStock} {r.unit}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">₹{r.averageCost}</td>
+                    <td className="p-3 text-neutral-600">
+                      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium border border-amber-200">
+                        Raw Material
+                      </span>
+                    </td>
+                    <td className="p-3 text-right font-mono tabular-nums font-semibold">
+                      {r.currentStock} {r.unit}
+                    </td>
+                    <td className="p-3 text-right font-mono tabular-nums">
+                      ₹{r.averageCost.toLocaleString('en-IN')}
+                    </td>
                     <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
                       ₹{(r.totalAmount || (r.currentStock * r.averageCost)).toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-neutral-600">{r.storageLocation}</td>
+                    <td className="p-3 text-neutral-600">{r.storageLocation || 'Raw Stores'}</td>
                   </tr>
                 ))}
-                {products.length === 0 && rawMineralItems.length === 0 && (
+
+                {/* 3. Packaging Materials */}
+                {filteredPackagingItems.map(pkg => {
+                  const unitRate = (pkg.averageCost && pkg.averageCost > 0)
+                    ? pkg.averageCost
+                    : (pkg.currentStock > 0 && pkg.totalAmount ? Number((pkg.totalAmount / pkg.currentStock).toFixed(2)) : 1);
+                  const totalAmt = pkg.totalAmount || Number((pkg.currentStock * unitRate).toFixed(2));
+
+                  return (
+                    <tr key={`pkg-${pkg.id}`} className="hover:bg-neutral-50/50">
+                      <td className="p-3 font-semibold text-neutral-900">
+                        <div>{pkg.materialName}</div>
+                        {pkg.sku && <div className="text-[10px] font-mono text-neutral-400">{pkg.sku}</div>}
+                      </td>
+                      <td className="p-3 text-neutral-600">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-medium border border-emerald-200">
+                          Packaging Material
+                        </span>
+                      </td>
+                      <td className="p-3 text-right font-mono tabular-nums font-semibold text-emerald-900">
+                        {pkg.currentStock.toLocaleString('en-IN')} {pkg.unit}
+                      </td>
+                      <td className="p-3 text-right font-mono tabular-nums">
+                        ₹{unitRate.toLocaleString('en-IN')}
+                      </td>
+                      <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                        ₹{totalAmt.toLocaleString('en-IN')}
+                      </td>
+                      <td className="p-3 text-neutral-600">{pkg.storageLocation || 'Packaging Shed'}</td>
+                    </tr>
+                  );
+                })}
+
+                {filteredProducts.length === 0 && filteredRawMineralItems.length === 0 && filteredPackagingItems.length === 0 && (
                   <tr>
                     <td colSpan={6} className="p-8 text-center text-neutral-500">
                       <p className="text-xs">No inventory items found.</p>
@@ -441,7 +533,7 @@ export const InventoryModule: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {rawMineralItems.map(r => (
+              {filteredRawMineralItems.map(r => (
                 <tr key={r.id} className="hover:bg-neutral-50/50">
                   <td className="p-3">
                     <div className="font-semibold text-neutral-900">{r.materialName}</div>
@@ -468,7 +560,7 @@ export const InventoryModule: React.FC = () => {
                   </td>
                 </tr>
               ))}
-              {rawMineralItems.length === 0 && (
+              {filteredRawMineralItems.length === 0 && (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-neutral-500">
                     <p className="text-xs">No raw mineral inventory found.</p>
@@ -495,21 +587,25 @@ export const InventoryModule: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {products.map(p => (
+              {filteredProducts.map(p => (
                 <tr key={p.id} className="hover:bg-neutral-50/50">
                   <td className="p-3 font-semibold text-neutral-900">{p.productName}</td>
                   <td className="p-3 text-neutral-700">{p.storageLocation}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">{p.currentStockMT} MT</td>
-                  <td className="p-3 text-right font-mono tabular-nums text-neutral-500">{p.reservedStockMT} MT</td>
+                  <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                    {p.currentStockMT} {p.unit || 'MT'}
+                  </td>
+                  <td className="p-3 text-right font-mono tabular-nums text-neutral-500">
+                    {p.reservedStockMT} {p.unit || 'MT'}
+                  </td>
                   <td className="p-3 text-right font-mono tabular-nums font-bold text-emerald-700">
-                    {(p.currentStockMT - p.reservedStockMT).toFixed(1)} MT
+                    {(p.currentStockMT - p.reservedStockMT).toFixed(1)} {p.unit || 'MT'}
                   </td>
                   <td className="p-3 text-right font-mono tabular-nums font-bold">
                     ₹{(p.currentStockMT * p.standardCostPerMT).toLocaleString('en-IN')}
                   </td>
                 </tr>
               ))}
-              {products.length === 0 && (
+              {filteredProducts.length === 0 && (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-neutral-500">
                     <p className="text-xs">No finished goods inventory found.</p>
