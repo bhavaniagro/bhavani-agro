@@ -564,8 +564,11 @@ export const CustomersModule: React.FC = () => {
                     Recent Orders &amp; Delivery Status
                   </h3>
                   <button
-                    onClick={() => setActiveModule('CRM & Sales')}
-                    className="text-[11px] text-emerald-700 font-semibold hover:underline"
+                    onClick={() => {
+                      setQuickAddType('Sales Order');
+                      setIsQuickAddOpen(true);
+                    }}
+                    className="text-[11px] text-emerald-700 font-semibold hover:underline cursor-pointer"
                   >
                     + Place Order
                   </button>
@@ -576,6 +579,7 @@ export const CustomersModule: React.FC = () => {
                     <thead>
                       <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
                         <th className="p-2">Order</th>
+                        <th className="p-2">Date</th>
                         <th className="p-2">Product</th>
                         <th className="p-2 text-right">Quantity</th>
                         <th className="p-2 text-right">Amount (₹)</th>
@@ -586,6 +590,7 @@ export const CustomersModule: React.FC = () => {
                       {custOrders.map(o => (
                         <tr key={o.id} className="hover:bg-neutral-50/50">
                           <td className="p-2 font-mono font-bold text-neutral-900">{o.orderNumber}</td>
+                          <td className="p-2 font-mono text-neutral-600 whitespace-nowrap">{o.orderDate || o.deliveryDate || '—'}</td>
                           <td className="p-2 text-neutral-800 font-medium">{o.productName}</td>
                           <td className="p-2 text-right font-mono tabular-nums">{o.quantityMT} MT</td>
                           <td className="p-2 text-right font-mono tabular-nums font-bold">
@@ -600,7 +605,7 @@ export const CustomersModule: React.FC = () => {
                       ))}
                       {custOrders.length === 0 && (
                         <tr>
-                          <td colSpan={5} className="p-6 text-center text-neutral-500">
+                          <td colSpan={6} className="p-6 text-center text-neutral-500">
                             <p className="text-xs">No orders found for this customer.</p>
                           </td>
                         </tr>
