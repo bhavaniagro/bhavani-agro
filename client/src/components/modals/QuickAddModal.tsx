@@ -51,7 +51,7 @@ export const QuickAddModal: React.FC = () => {
   const selectedSoCustomer = customers.find(c => c.id === soCustomer) || null;
   const selectedSoProduct = products.find(p => p.id === soProduct) || null;
 
-  // Packaging materials dropdown options from inventory + standard defaults
+  // Packaging materials dropdown options strictly from active inventory
   const packagingOptions = useMemo(() => {
     const list: { value: string; label: string; sublabel?: string }[] = [
       { value: '', label: '-- Select Packaging Material (Optional) --' },
@@ -61,20 +61,8 @@ export const QuickAddModal: React.FC = () => {
       list.push({
         value: p.materialName,
         label: p.materialName,
-        sublabel: p.strength ? `Strength: ${p.strength} · Stock: ${p.currentStock} ${p.unit}` : `Stock: ${p.currentStock} ${p.unit}`
+        sublabel: p.strength ? `Strength: ${p.strength} · Stock: ${p.currentStock.toLocaleString('en-IN')} ${p.unit}` : `Stock: ${p.currentStock.toLocaleString('en-IN')} ${p.unit}`
       });
-    });
-    const defaults = [
-      '50kg HDPE Woven Bags',
-      '25kg Kraft Paper Bags with Liner',
-      '1000kg FIBC Jumbo Bags',
-      'Bardan (Jute / Gunny Bags)',
-      'Loose / Bulk'
-    ];
-    defaults.forEach(d => {
-      if (!list.some(item => item.label.toLowerCase() === d.toLowerCase())) {
-        list.push({ value: d, label: d, sublabel: 'Standard Packaging' });
-      }
     });
     return list;
   }, [rawMaterials]);
