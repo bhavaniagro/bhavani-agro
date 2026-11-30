@@ -129,10 +129,10 @@ export const PurchaseModule: React.FC = () => {
         acceptedQuantity: Number(receivedQty),
         rejectedQuantity: Math.max(0, (Number(orderedQty) || Number(receivedQty)) - Number(receivedQty)),
         unit: mat?.unit || 'MT',
-        supplierBatchNumber: supplierBatch || 'MINE-BATCH-01',
+        supplierBatchNumber: supplierBatch ? supplierBatch.trim() : '-',
         internalLotNumber: `LOT-${(mat?.materialName || 'RAW').substring(0, 3).toUpperCase()}-2609-${Math.floor(10 + Math.random() * 90)}`,
         manufacturingDate: new Date().toISOString().split('T')[0],
-        vehicleNumber: vehicleNo || 'GJ-12-BW-1234',
+        vehicleNumber: vehicleNo ? vehicleNo.trim() : '-',
         weightReceiptMT: Number(receivedQty),
         date: new Date().toISOString().split('T')[0],
         remarks: 'Manual Goods Receipt Note entered directly without PO.'
@@ -150,10 +150,10 @@ export const PurchaseModule: React.FC = () => {
         acceptedQuantity: Number(receivedQty),
         rejectedQuantity: Math.max(0, (Number(orderedQty) || Number(receivedQty)) - Number(receivedQty)),
         unit: selectedPO.unit || 'MT',
-        supplierBatchNumber: supplierBatch || 'MINE-BATCH-01',
+        supplierBatchNumber: supplierBatch ? supplierBatch.trim() : '-',
         internalLotNumber: `LOT-${(selectedPO.materialName || 'RAW').substring(0, 3).toUpperCase()}-2609-${Math.floor(10 + Math.random() * 90)}`,
         manufacturingDate: new Date().toISOString().split('T')[0],
-        vehicleNumber: vehicleNo || 'GJ-12-BW-1234',
+        vehicleNumber: vehicleNo ? vehicleNo.trim() : '-',
         weightReceiptMT: Number(receivedQty),
         date: new Date().toISOString().split('T')[0],
         remarks: 'Goods received at factory weighbridge and accepted into raw stores.'
@@ -701,27 +701,25 @@ export const PurchaseModule: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Vehicle Truck No. <span className="text-red-500 font-bold">*</span>
+                    Vehicle Truck No. <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
                   </label>
                   <input
                     type="text"
-                    required
                     value={vehicleNo}
                     onChange={(e) => setVehicleNo(e.target.value)}
-                    placeholder="Enter vehicle number"
+                    placeholder="Enter vehicle number (Optional)"
                     className="w-full border border-neutral-300 rounded-lg p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Supplier Mine Batch No. <span className="text-red-500 font-bold">*</span>
+                    Supplier Mine Batch No. <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
                   </label>
                   <input
                     type="text"
-                    required
                     value={supplierBatch}
                     onChange={(e) => setSupplierBatch(e.target.value)}
-                    placeholder="Enter supplier batch number"
+                    placeholder="Enter supplier batch number (Optional)"
                     className="w-full border border-neutral-300 rounded-lg p-2 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
@@ -1046,25 +1044,23 @@ export const PurchaseModule: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Vehicle Truck No. <span className="text-red-500 font-bold">*</span>
+                    Vehicle Truck No. <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
                   </label>
                   <input
                     type="text"
                     value={editGRNVehicleNo}
                     onChange={(e) => setEditGRNVehicleNo(e.target.value)}
-                    required
                     className="w-full border border-neutral-300 rounded p-2 text-xs"
                   />
                 </div>
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Supplier Batch <span className="text-red-500 font-bold">*</span>
+                    Supplier Batch <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
                   </label>
                   <input
                     type="text"
                     value={editGRNSupplierBatch}
                     onChange={(e) => setEditGRNSupplierBatch(e.target.value)}
-                    required
                     className="w-full border border-neutral-300 rounded p-2 text-xs"
                   />
                 </div>
