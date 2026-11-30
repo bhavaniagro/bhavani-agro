@@ -119,9 +119,28 @@ export const QuickAddModal: React.FC = () => {
   }, [soCustomer, soProduct, soPackaging, soQuantity, soRate, soAmountWithoutGst, useCgstSgst, cgstSgstRate, useIgst, igstRate, isQuickAddOpen]);
 
   const [poSupplier, setPoSupplier] = useState('');
+  const [poOrderDate, setPoOrderDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [poMaterial, setPoMaterial] = useState('');
   const [poQuantity, setPoQuantity] = useState<number | ''>('');
   const [poRate, setPoRate] = useState<number | ''>('');
+  const [poAmountWithoutGst, setPoAmountWithoutGst] = useState<number | ''>('');
+  const [poUseCgstSgst, setPoUseCgstSgst] = useState(true);
+  const [poCgstSgstRate, setPoCgstSgstRate] = useState<number>(2.5); // 2.5% each (5% total) or 9% each (18% total)
+  const [poUseIgst, setPoUseIgst] = useState(false);
+  const [poIgstRate, setPoIgstRate] = useState<number>(5); // 5% or 9% or 18%
+
+  // Purchase Order Subtotal and GST calculations
+  const poSubtotal = poAmountWithoutGst !== '' 
+    ? Number(poAmountWithoutGst) 
+    : (poQuantity !== '' && poRate !== '' ? Number(poQuantity) * Number(poRate) : 0);
+
+  const poCgstAmount = poUseCgstSgst ? poSubtotal * (poCgstSgstRate / 100) : 0;
+  const poSgstAmount = poUseCgstSgst ? poSubtotal * (poCgstSgstRate / 100) : 0;
+  const poIgstAmount = poUseIgst ? poSubtotal * (poIgstRate / 100) : 0;
+
+  const poTotalGstAmount = (poUseCgstSgst ? (poCgstAmount + poSgstAmount) : 0) + (poUseIgst ? poIgstAmount : 0);
+  const poTotalTaxPercent = (poUseCgstSgst ? poCgstSgstRate * 2 : 0) + (poUseIgst ? poIgstRate : 0);
+  const estPoTotal = poSubtotal + poTotalGstAmount;
 
   const [expCategory, setExpCategory] = useState<any>('');
   const [expAmount, setExpAmount] = useState<number | ''>('');
@@ -182,9 +201,15 @@ export const QuickAddModal: React.FC = () => {
     setUseIgst(false);
     setIgstRate(5);
     setPoSupplier('');
+    setPoOrderDate(new Date().toISOString().split('T')[0]);
     setPoMaterial('');
     setPoQuantity('');
     setPoRate('');
+    setPoAmountWithoutGst('');
+    setPoUseCgstSgst(true);
+    setPoCgstSgstRate(2.5);
+    setPoUseIgst(false);
+    setPoIgstRate(5);
     setExpCategory('');
     setExpAmount('');
     setExpVendor('');
@@ -298,25 +323,40 @@ export const QuickAddModal: React.FC = () => {
           alert('Please enter a valid quantity.');
           return;
         }
-        const unitRate = Number(poRate || mat.averageCost || 0);
-        const total = Number(poQuantity) * unitRate * 1.05;
+        const unitRate = Number(
+          poRate !== '' 
+            ? poRate 
+            : (poQuantity && poSubtotal 
+                ? Math.round((Number(poSubtotal) / Number(poQuantity)) * 100) / 100 
+                : (mat.averageCost || 0))
+        );
+        const finalTotal = estPoTotal > 0 ? estPoTotal : (Number(poQuantity) * unitRate * (1 + poTotalTaxPercent / 100));
 
         await addPurchaseOrder({
           supplierId: supp.id,
           supplierName: supp.supplierName,
-          orderDate: new Date().toISOString().split('T')[0],
-          expectedDelivery: new Date(Date.now() + 6 * 86400000).toISOString().split('T')[0],
+          orderDate: poOrderDate || new Date().toISOString().split('T')[0],
+          expectedDelivery: poOrderDate 
+            ? new Date(new Date(poOrderDate).getTime() + 6 * 86400000).toISOString().split('T')[0] 
+            : new Date(Date.now() + 6 * 86400000).toISOString().split('T')[0],
           materialId: mat.id,
           materialName: mat.materialName,
           quantity: Number(poQuantity),
           unit: mat.unit,
           rate: unitRate,
-          taxPercent: 5,
-          freightCost: 5000,
-          totalAmount: total + 5000,
+          taxPercent: poTotalTaxPercent,
+          freightCost: 0,
+          totalAmount: finalTotal,
           paymentTerms: supp.paymentTerms,
-          notes: 'Entered via Quick Add'
+          notes: `Entered via Quick Add${poTotalTaxPercent > 0 ? ` (GST: ${poTotalTaxPercent}%)` : ''}`
         });
+
+        resetFormState();
+        setIsQuickAddOpen(false);
+
+        setActiveModule('Purchase');
+        navigate('/purchase');
+        return;
       } else if (currentType === 'Expense') {
         if (!expCategory) {
           alert('Please select an expense category.');
@@ -878,6 +918,21 @@ export const QuickAddModal: React.FC = () => {
                   options={suppliers.map(s => ({ value: s.id, label: `${s.supplierName} (${s.address.split(',')[1] || 'Mine'})` }))}
                 />
               </div>
+
+              {/* Purchase Date */}
+              <div>
+                <label className="block text-neutral-700 font-medium mb-1">
+                  Purchase Date <span className="text-red-500 font-bold">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={poOrderDate}
+                  onChange={(e) => setPoOrderDate(e.target.value)}
+                  className="w-full border border-neutral-300 rounded p-2 text-xs font-mono bg-white outline-none focus:border-neutral-900"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
@@ -888,7 +943,13 @@ export const QuickAddModal: React.FC = () => {
                     onChange={(val) => {
                       setPoMaterial(val);
                       const m = rawMaterials.find(rm => rm.id === val);
-                      if (m) setPoRate(m.averageCost);
+                      if (m) {
+                        const defaultRate = m.averageCost || '';
+                        setPoRate(defaultRate);
+                        if (poQuantity && Number(poQuantity) > 0 && defaultRate) {
+                          setPoAmountWithoutGst(Number(poQuantity) * Number(defaultRate));
+                        }
+                      }
                     }}
                     placeholder="Select Raw Material"
                     options={rawMaterials.map(m => ({ value: m.id, label: `${m.materialName} (${m.unit})` }))}
@@ -902,31 +963,207 @@ export const QuickAddModal: React.FC = () => {
                     type="number"
                     min="1"
                     value={poQuantity}
-                    onChange={(e) => setPoQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setPoQuantity(val);
+                      if (val !== '' && poRate !== '') {
+                        setPoAmountWithoutGst(Number(val) * Number(poRate));
+                      } else if (val !== '' && poAmountWithoutGst !== '') {
+                        setPoRate(Math.round((Number(poAmountWithoutGst) / Number(val)) * 100) / 100);
+                      }
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 40"
                     className="w-full border border-neutral-300 rounded p-2"
                   />
                 </div>
               </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
-                    Purchase Rate (₹) <span className="text-red-500 font-bold">*</span>
+                    Purchase Rate (₹) <span className="text-neutral-400 text-xs font-normal">(Optional)</span>
                   </label>
                   <input
                     type="number"
                     value={poRate}
-                    onChange={(e) => setPoRate(e.target.value === '' ? '' : Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setPoRate(val);
+                      if (val !== '' && poQuantity !== '') {
+                        setPoAmountWithoutGst(Number(poQuantity) * Number(val));
+                      }
+                    }}
                     onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 2200"
                     className="w-full border border-neutral-300 rounded p-2"
                   />
                 </div>
-                <div className="flex flex-col justify-end">
-                  <div className="text-[11px] text-neutral-500">Est. Total:</div>
-                  <div className="font-bold text-sm text-neutral-900 font-mono mt-0.5">
-                    ₹{(poQuantity && poRate ? ((Number(poQuantity) * Number(poRate)) * 1.05 + 5000) : 0).toLocaleString('en-IN')}
+                <div>
+                  <label className="block text-neutral-700 font-medium mb-1">
+                    Total Amount (₹) <span className="text-[11px] text-neutral-500 font-normal">(Without GST)</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={poAmountWithoutGst}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setPoAmountWithoutGst(val);
+                      if (val !== '' && poQuantity && Number(poQuantity) > 0) {
+                        setPoRate(Math.round((Number(val) / Number(poQuantity)) * 100) / 100);
+                      }
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="e.g. 88000"
+                    className="w-full border border-neutral-300 rounded p-2 font-mono font-bold text-neutral-900 bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* GST Type & Rate Selection (Multiple Select: CGST/SGST, IGST, or both) */}
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-neutral-800">
+                    GST Selection
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold text-emerald-700">
+                    GST: ₹{poTotalGstAmount.toLocaleString('en-IN')} ({poTotalTaxPercent}%)
+                  </span>
+                </div>
+
+                {/* Multiple select checkboxes */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {/* CGST / SGST Option Card */}
+                  <div className={`p-2.5 rounded-md border transition-all ${
+                    poUseCgstSgst 
+                      ? 'bg-white border-emerald-400 shadow-2xs ring-1 ring-emerald-200' 
+                      : 'bg-neutral-50 border-neutral-200 opacity-80'
+                  }`}>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={poUseCgstSgst}
+                        onChange={(e) => setPoUseCgstSgst(e.target.checked)}
+                        className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-neutral-300 cursor-pointer accent-emerald-600"
+                      />
+                      <span className="font-semibold text-xs text-neutral-900">
+                        CGST / SGST
+                      </span>
+                    </label>
+
+                    {poUseCgstSgst && (
+                      <div className="mt-2 pl-6 space-y-1.5 animate-in fade-in duration-150">
+                        <div className="text-[11px] text-neutral-600 font-medium">Select Rate:</div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPoCgstSgstRate(2.5)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              poCgstSgstRate === 2.5
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            2.5% (5% Total)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPoCgstSgstRate(9)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              poCgstSgstRate === 9
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            9% (18% Total)
+                          </button>
+                        </div>
+                        <div className="text-[10px] text-neutral-500 font-mono pt-1">
+                          CGST ({poCgstSgstRate}%): ₹{poCgstAmount.toLocaleString('en-IN')} + SGST ({poCgstSgstRate}%): ₹{poSgstAmount.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* IGST Option Card */}
+                  <div className={`p-2.5 rounded-md border transition-all ${
+                    poUseIgst 
+                      ? 'bg-white border-emerald-400 shadow-2xs ring-1 ring-emerald-200' 
+                      : 'bg-neutral-50 border-neutral-200 opacity-80'
+                  }`}>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={poUseIgst}
+                        onChange={(e) => setPoUseIgst(e.target.checked)}
+                        className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-neutral-300 cursor-pointer accent-emerald-600"
+                      />
+                      <span className="font-semibold text-xs text-neutral-900">
+                        IGST
+                      </span>
+                    </label>
+
+                    {poUseIgst && (
+                      <div className="mt-2 pl-6 space-y-1.5 animate-in fade-in duration-150">
+                        <div className="text-[11px] text-neutral-600 font-medium">Select Rate:</div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPoIgstRate(5)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              poIgstRate === 5
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            5%
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPoIgstRate(9)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              poIgstRate === 9
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            9%
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPoIgstRate(18)}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded cursor-pointer transition-colors ${
+                              poIgstRate === 18
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 border border-neutral-200'
+                            }`}
+                          >
+                            18%
+                          </button>
+                        </div>
+                        <div className="text-[10px] text-neutral-500 font-mono pt-1">
+                          IGST ({poIgstRate}%): ₹{poIgstAmount.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Order Summary Footer */}
+                <div className="pt-2 border-t border-neutral-200/80 flex items-center justify-between text-xs">
+                  <div className="text-neutral-600 text-[11px]">
+                    <span>Without GST: </span>
+                    <span className="font-mono font-semibold text-neutral-800">₹{poSubtotal.toLocaleString('en-IN')}</span>
+                    {poTotalGstAmount > 0 && (
+                      <span className="text-emerald-700 font-mono font-medium"> + GST: ₹{poTotalGstAmount.toLocaleString('en-IN')}</span>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-neutral-500">Est. Total with GST: </span>
+                    <span className="font-bold text-sm text-neutral-900 font-mono">
+                      ₹{estPoTotal.toLocaleString('en-IN')}
+                    </span>
                   </div>
                 </div>
               </div>

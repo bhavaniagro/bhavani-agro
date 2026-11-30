@@ -296,7 +296,7 @@ export const PurchaseModule: React.FC = () => {
               <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2" />
               <input
                 type="text"
-                placeholder="Search PO #, supplier, material..."
+                placeholder="Search PO, supplier, material..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="text-xs pl-8 pr-3 py-1 bg-white border border-neutral-200 rounded-md w-full sm:w-60 outline-none text-neutral-800"
@@ -398,7 +398,7 @@ export const PurchaseModule: React.FC = () => {
                     </td>
                     <td className="p-3">
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${po.status === 'GRN Completed' || po.status === 'Billed' ? 'bg-emerald-100 text-emerald-800' :
-                          po.status === 'Partial GRN' ? 'bg-amber-100 text-amber-800' :
+                        po.status === 'Partial GRN' ? 'bg-amber-100 text-amber-800' :
                           po.status === 'Issued' ? 'bg-blue-100 text-blue-800' :
                             'bg-neutral-100 text-neutral-700'
                         }`}>
@@ -737,13 +737,12 @@ export const PurchaseModule: React.FC = () => {
                 return (
                   <div className="space-y-2">
                     {numOrd > 0 && numRec > 0 && (
-                      <div className={`p-2.5 rounded-lg text-xs flex items-center justify-between border ${
-                        diff > 0
+                      <div className={`p-2.5 rounded-lg text-xs flex items-center justify-between border ${diff > 0
                           ? 'bg-amber-50 border-amber-200 text-amber-900'
                           : diff < 0
                             ? 'bg-blue-50 border-blue-200 text-blue-900'
                             : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      }`}>
+                        }`}>
                         <div className="flex items-center gap-1.5 font-medium">
                           {diff > 0 ? (
                             <>
@@ -769,7 +768,7 @@ export const PurchaseModule: React.FC = () => {
                               ? `+${Math.abs(diff).toFixed(1).replace(/\.0$/, '')} ${currentUnit} excess`
                               : `Fully matched (${numRec} ${currentUnit})`}
                         </strong>
-      
+
                       </div>
                     )}
 
@@ -787,9 +786,8 @@ export const PurchaseModule: React.FC = () => {
                               {isOrderCompleted ? 'Mark Order as Completed' : 'Keep Order as Pending (Partial Delivery)'}
                             </span>
                           </label>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
-                            isOrderCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                          }`}>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${isOrderCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            }`}>
                             {isOrderCompleted ? 'Completed' : 'Pending'}
                           </span>
                         </div>
