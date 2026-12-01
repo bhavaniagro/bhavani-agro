@@ -830,6 +830,48 @@ export const QuickAddModal: React.FC = () => {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-neutral-700 font-medium mb-1">HSN Code</label>
+                  <input
+                    type="text"
+                    value={selectedSoProduct?.hsnCode || ''}
+                    readOnly
+                    disabled
+                    placeholder="Auto-fetched HSN"
+                    className="w-full border border-neutral-200 rounded p-2 bg-neutral-100 text-neutral-600 font-mono cursor-not-allowed select-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-neutral-700 font-medium mb-1">
+                    Quantity <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={soQuantity}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setSoQuantity(val);
+                      if (val !== '' && soRate !== '') {
+                        setSoAmountWithoutGst(Number(val) * Number(soRate));
+                      } else if (val !== '' && soAmountWithoutGst !== '') {
+                        setSoRate(Math.round((Number(soAmountWithoutGst) / Number(val)) * 100) / 100);
+                      }
+                      const cap = Number(soPackSizeKg) || 40;
+                      if (val !== '' && Number(val) > 0 && soPackaging && cap > 0) {
+                        setSoPackagingUnits(Math.ceil((Number(val) * 1000) / cap));
+                      } else if (val === '') {
+                        setSoPackagingUnits('');
+                      }
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="e.g. 25"
+                    className="w-full border border-neutral-300 rounded p-2"
+                  />
+                </div>
+              </div>
+
               {soPackaging && (
                 <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg space-y-2 animate-in fade-in">
                   <div className="flex items-center justify-between text-xs font-semibold text-emerald-950">
@@ -894,48 +936,6 @@ export const QuickAddModal: React.FC = () => {
                   )}
                 </div>
               )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-neutral-700 font-medium mb-1">HSN Code</label>
-                  <input
-                    type="text"
-                    value={selectedSoProduct?.hsnCode || ''}
-                    readOnly
-                    disabled
-                    placeholder="Auto-fetched HSN"
-                    className="w-full border border-neutral-200 rounded p-2 bg-neutral-100 text-neutral-600 font-mono cursor-not-allowed select-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-neutral-700 font-medium mb-1">
-                    Quantity <span className="text-red-500 font-bold">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={soQuantity}
-                    onChange={(e) => {
-                      const val = e.target.value === '' ? '' : Number(e.target.value);
-                      setSoQuantity(val);
-                      if (val !== '' && soRate !== '') {
-                        setSoAmountWithoutGst(Number(val) * Number(soRate));
-                      } else if (val !== '' && soAmountWithoutGst !== '') {
-                        setSoRate(Math.round((Number(soAmountWithoutGst) / Number(val)) * 100) / 100);
-                      }
-                      const cap = Number(soPackSizeKg) || 40;
-                      if (val !== '' && Number(val) > 0 && soPackaging && cap > 0) {
-                        setSoPackagingUnits(Math.ceil((Number(val) * 1000) / cap));
-                      } else if (val === '') {
-                        setSoPackagingUnits('');
-                      }
-                    }}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    placeholder="e.g. 25"
-                    className="w-full border border-neutral-300 rounded p-2"
-                  />
-                </div>
-              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-neutral-700 font-medium mb-1">
