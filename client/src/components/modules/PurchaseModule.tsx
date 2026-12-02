@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Plus,
   ShoppingCart,
@@ -10,7 +10,10 @@ import {
   Edit,
   Pencil,
   Trash2,
-  X
+  X,
+  Filter,
+  ChevronDown,
+  RotateCcw
 } from 'lucide-react';
 import { useERP } from '../../context/ERPContext';
 import { ConfirmModal } from '../modals/ConfirmModal';
@@ -37,6 +40,31 @@ export const PurchaseModule: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'orders' | 'grn'>('orders');
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Filter states
+  const [branchFilter, setBranchFilter] = useState<string>('All');
+  const [supplierFilter, setSupplierFilter] = useState<string>('All');
+  const [materialFilter, setMaterialFilter] = useState<string>('All');
+  const [monthFilter, setMonthFilter] = useState<string>('All');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<string>('latest');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  // Click outside to close filter popover
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
+        setIsFilterOpen(false);
+      }
+    };
+    if (isFilterOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isFilterOpen]);
 
   // GRN Creation State
   const [showGRNModal, setShowGRNModal] = useState(false);
@@ -73,18 +101,150 @@ export const PurchaseModule: React.FC = () => {
   const [editGRNQCStatus, setEditGRNQCStatus] = useState<'Pending QC' | 'Approved' | 'Rejected'>('Approved');
   const [editGRNRemarks, setEditGRNRemarks] = useState('');
 
-  const filteredPOs = sortByLatest(purchaseOrders.filter(po =>
-    po.poNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    po.supplierName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    po.materialName.toLowerCase().includes(searchTerm.toLowerCase())
-  ));
+  const getPOBranch = (po: PurchaseOrder): string => {
+    if (po.id.startsWith('po-bhv-') || (po.notes && po.notes.includes('Bhavnagar Purchase'))) {
+      return 'Bhavnagar';
+    }
+    if (po.id.startsWith('po-plj-') || (po.notes && po.notes.includes('Palej Purchase'))) {
+      return 'Palej';
+    }
+    return 'Other';
+  };
 
-  const filteredGRNs = sortByLatest(grns.filter(g =>
-    g.grnNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    g.poNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    g.supplierName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    g.materialName.toLowerCase().includes(searchTerm.toLowerCase())
-  ));
+  const formatMonthLabel = (ym: string): string => {
+    const [y, m] = ym.split('-');
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const idx = parseInt(m, 10) - 1;
+    if (!isNaN(idx) && monthNames[idx]) {
+      return `${monthNames[idx]} ${y}`;
+    }
+    return ym;
+  };
+
+  const uniqueSuppliers = useMemo(() => {
+    const set = new Set<string>();
+    purchaseOrders.forEach(po => {
+      if (po.supplierName) set.add(po.supplierName);
+    });
+    grns.forEach(g => {
+      if (g.supplierName) set.add(g.supplierName);
+    });
+    return Array.from(set).sort();
+  }, [purchaseOrders, grns]);
+
+  const uniqueMaterials = useMemo(() => {
+    const set = new Set<string>();
+    purchaseOrders.forEach(po => {
+      if (po.materialName) set.add(po.materialName);
+    });
+    grns.forEach(g => {
+      if (g.materialName) set.add(g.materialName);
+    });
+    return Array.from(set).sort();
+  }, [purchaseOrders, grns]);
+
+  const uniqueMonths = useMemo(() => {
+    const set = new Set<string>();
+    purchaseOrders.forEach(po => {
+      if (po.orderDate && po.orderDate.length >= 7) {
+        set.add(po.orderDate.slice(0, 7));
+      }
+    });
+    grns.forEach(g => {
+      if (g.date && g.date.length >= 7) {
+        set.add(g.date.slice(0, 7));
+      }
+    });
+    return Array.from(set).sort().reverse();
+  }, [purchaseOrders, grns]);
+
+  const activeFilterCount =
+    (branchFilter !== 'All' ? 1 : 0) +
+    (supplierFilter !== 'All' ? 1 : 0) +
+    (materialFilter !== 'All' ? 1 : 0) +
+    (monthFilter !== 'All' ? 1 : 0) +
+    (statusFilter !== 'All' ? 1 : 0) +
+    (sortBy !== 'latest' ? 1 : 0);
+
+  const isFilterActive = activeFilterCount > 0;
+
+  const resetAllFilters = () => {
+    setBranchFilter('All');
+    setSupplierFilter('All');
+    setMaterialFilter('All');
+    setMonthFilter('All');
+    setStatusFilter('All');
+    setSortBy('latest');
+    setSearchTerm('');
+  };
+
+  const sortLabels: Record<string, string> = {
+    oldest: 'Oldest Date First',
+    'amount-desc': 'Amount (High to Low)',
+    'amount-asc': 'Amount (Low to High)',
+    'qty-desc': 'Quantity (High to Low)'
+  };
+
+  const filteredPOs = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    const filtered = purchaseOrders.filter(po => {
+      const matchesBranch = branchFilter === 'All' || getPOBranch(po) === branchFilter;
+      const matchesSupplier = supplierFilter === 'All' || po.supplierName === supplierFilter;
+      const matchesMaterial = materialFilter === 'All' || po.materialName === materialFilter;
+      const matchesMonth = monthFilter === 'All' || (po.orderDate || '').startsWith(monthFilter);
+      const matchesStatus = statusFilter === 'All' || po.status === statusFilter;
+      const matchesSearch =
+        !term ||
+        po.poNumber.toLowerCase().includes(term) ||
+        po.supplierName.toLowerCase().includes(term) ||
+        po.materialName.toLowerCase().includes(term);
+
+      return matchesBranch && matchesSupplier && matchesMaterial && matchesMonth && matchesStatus && matchesSearch;
+    });
+
+    if (sortBy === 'latest') {
+      return sortByLatest(filtered);
+    }
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.orderDate || 0).getTime() - new Date(b.orderDate || 0).getTime();
+      }
+      if (sortBy === 'amount-desc') return (Number(b.totalAmount) || 0) - (Number(a.totalAmount) || 0);
+      if (sortBy === 'amount-asc') return (Number(a.totalAmount) || 0) - (Number(b.totalAmount) || 0);
+      if (sortBy === 'qty-desc') return (Number(b.quantity) || 0) - (Number(a.quantity) || 0);
+      return 0;
+    });
+  }, [purchaseOrders, branchFilter, supplierFilter, materialFilter, monthFilter, statusFilter, sortBy, searchTerm]);
+
+  const filteredPOTotalAmount = useMemo(() => {
+    return filteredPOs.reduce((acc, po) => acc + (Number(po.totalAmount) || 0), 0);
+  }, [filteredPOs]);
+
+  const filteredGRNs = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    const filtered = grns.filter(g => {
+      const matchesSupplier = supplierFilter === 'All' || g.supplierName === supplierFilter;
+      const matchesMaterial = materialFilter === 'All' || g.materialName === materialFilter;
+      const matchesMonth = monthFilter === 'All' || (g.date || '').startsWith(monthFilter);
+      const matchesStatus = statusFilter === 'All' || g.qcStatus === statusFilter;
+      const matchesSearch =
+        !term ||
+        g.grnNumber.toLowerCase().includes(term) ||
+        g.poNumber.toLowerCase().includes(term) ||
+        g.supplierName.toLowerCase().includes(term) ||
+        g.materialName.toLowerCase().includes(term);
+
+      return matchesSupplier && matchesMaterial && matchesMonth && matchesStatus && matchesSearch;
+    });
+
+    if (sortBy === 'oldest') {
+      return [...filtered].sort((a, b) => new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime());
+    }
+    if (sortBy === 'qty-desc') {
+      return [...filtered].sort((a, b) => (Number(b.receivedQuantity) || 0) - (Number(a.receivedQuantity) || 0));
+    }
+    return sortByLatest(filtered);
+  }, [grns, supplierFilter, materialFilter, monthFilter, statusFilter, sortBy, searchTerm]);
 
   const handleCreateGRN = (po: any) => {
     setIsManualGRN(false);
@@ -254,6 +414,7 @@ export const PurchaseModule: React.FC = () => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isFilterOpen) setIsFilterOpen(false);
         if (showGRNModal) {
           setShowGRNModal(false);
           setSelectedPO(null);
@@ -267,7 +428,7 @@ export const PurchaseModule: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showGRNModal, editingPO, editingGRN, deletingPO, deletingGRN]);
+  }, [showGRNModal, editingPO, editingGRN, deletingPO, deletingGRN, isFilterOpen]);
 
   return (
     <div className="space-y-6">
@@ -292,15 +453,202 @@ export const PurchaseModule: React.FC = () => {
               </button>
             </div>
 
-            <div className="relative w-full sm:w-auto">
-              <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2" />
-              <input
-                type="text"
-                placeholder="Search PO, supplier, material..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="text-xs pl-8 pr-3 py-1 bg-white border border-neutral-200 rounded-md w-full sm:w-60 outline-none text-neutral-800"
-              />
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              <div className="relative flex-1 sm:w-56">
+                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2" />
+                <input
+                  type="text"
+                  placeholder="Search PO, supplier, material..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="text-xs pl-8 pr-3 py-1.5 bg-white border border-neutral-200 rounded-md w-full outline-none text-neutral-800"
+                />
+              </div>
+
+              {/* Filter Button & Dropdown Popover */}
+              <div className="relative" ref={filterRef}>
+                <button
+                  type="button"
+                  id="purchase-filter-btn"
+                  onClick={() => setIsFilterOpen(!isFilterOpen)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${
+                    isFilterActive
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
+                      : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs'
+                  }`}
+                  title="Filter purchase orders & GRNs"
+                >
+                  <Filter className={`w-3.5 h-3.5 ${isFilterActive ? 'text-emerald-700' : 'text-neutral-500'}`} />
+                  <span>Filter</span>
+                  <ChevronDown className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${isFilterOpen ? 'rotate-180 text-neutral-700' : ''}`} />
+                  {activeFilterCount > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
+
+                {isFilterOpen && (
+                  <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-neutral-200 p-4 z-40 space-y-3 text-xs">
+                    <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
+                      <div className="flex items-center gap-1.5 font-semibold text-neutral-900">
+                        <Filter className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>Purchase Filters</span>
+                      </div>
+                      {isFilterActive && (
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="text-[11px] text-neutral-500 hover:text-rose-600 cursor-pointer transition-colors"
+                        >
+                          Reset All
+                        </button>
+                      )}
+                    </div>
+
+                    {activeTab === 'orders' && (
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-medium text-neutral-700">
+                          Plant / Branch
+                        </label>
+                        <CustomSelect
+                          value={branchFilter}
+                          onChange={setBranchFilter}
+                          options={[
+                            { value: 'All', label: 'All Plants (Bhavnagar + Palej)' },
+                            { value: 'Bhavnagar', label: 'Bhavnagar Purchase' },
+                            { value: 'Palej', label: 'Palej Purchase' }
+                          ]}
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-neutral-700">
+                        Supplier
+                      </label>
+                      <CustomSelect
+                        value={supplierFilter}
+                        onChange={setSupplierFilter}
+                        searchable
+                        options={[
+                          { value: 'All', label: 'All Suppliers' },
+                          ...uniqueSuppliers.map(s => ({ value: s, label: s }))
+                        ]}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-neutral-700">
+                        Material
+                      </label>
+                      <CustomSelect
+                        value={materialFilter}
+                        onChange={setMaterialFilter}
+                        searchable
+                        options={[
+                          { value: 'All', label: 'All Materials' },
+                          ...uniqueMaterials.map(m => ({ value: m, label: m }))
+                        ]}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-medium text-neutral-700">
+                          Month
+                        </label>
+                        <CustomSelect
+                          value={monthFilter}
+                          onChange={setMonthFilter}
+                          options={[
+                            { value: 'All', label: 'All Months' },
+                            ...uniqueMonths.map(ym => ({ value: ym, label: formatMonthLabel(ym) }))
+                          ]}
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-medium text-neutral-700">
+                          Status
+                        </label>
+                        <CustomSelect
+                          value={statusFilter}
+                          onChange={setStatusFilter}
+                          options={
+                            activeTab === 'orders'
+                              ? [
+                                  { value: 'All', label: 'All Statuses' },
+                                  { value: 'Billed', label: 'Billed' },
+                                  { value: 'Issued', label: 'Issued' },
+                                  { value: 'GRN Completed', label: 'GRN Completed' },
+                                  { value: 'Partial GRN', label: 'Partial GRN' },
+                                  { value: 'Draft', label: 'Draft' },
+                                  { value: 'Cancelled', label: 'Cancelled' }
+                                ]
+                              : [
+                                  { value: 'All', label: 'All Statuses' },
+                                  { value: 'Approved', label: 'Verified' },
+                                  { value: 'Pending QC', label: 'Pending QC' },
+                                  { value: 'Rejected', label: 'Rejected' }
+                                ]
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-neutral-700">
+                        Sort Order
+                      </label>
+                      <CustomSelect
+                        value={sortBy}
+                        onChange={setSortBy}
+                        options={
+                          activeTab === 'orders'
+                            ? [
+                                { value: 'latest', label: 'Latest Date First' },
+                                { value: 'oldest', label: 'Oldest Date First' },
+                                { value: 'amount-desc', label: 'Total Amount (High to Low)' },
+                                { value: 'amount-asc', label: 'Total Amount (Low to High)' },
+                                { value: 'qty-desc', label: 'Quantity (High to Low)' }
+                              ]
+                            : [
+                                { value: 'latest', label: 'Latest Date First' },
+                                { value: 'oldest', label: 'Oldest Date First' },
+                                { value: 'qty-desc', label: 'Quantity (High to Low)' }
+                              ]
+                        }
+                      />
+                    </div>
+
+                    <div className="pt-2 border-t border-neutral-100 flex items-center justify-between">
+                      <span className="text-[10px] text-neutral-500">
+                        Showing {activeTab === 'orders' ? filteredPOs.length : filteredGRNs.length} of {activeTab === 'orders' ? purchaseOrders.length : grns.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsFilterOpen(false)}
+                        className="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-xs font-semibold cursor-pointer"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {isFilterActive && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="px-2.5 py-1.5 text-xs text-neutral-600 hover:text-rose-600 border border-neutral-200 hover:border-rose-200 rounded-md bg-white hover:bg-rose-50 transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
+                  title="Reset all filters"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              )}
             </div>
           </div>
         }
@@ -355,6 +703,84 @@ export const PurchaseModule: React.FC = () => {
           )}
         </div>
       </ModuleHeader>
+
+      {/* Active Filter Chips & Summary Bar */}
+      {(isFilterActive || searchTerm) && (
+        <div className="flex flex-wrap items-center gap-2 text-xs bg-white border border-neutral-200 rounded-lg px-3 py-2 shadow-2xs">
+          <span className="text-neutral-500 font-medium mr-1">Active Filters:</span>
+          {activeTab === 'orders' && branchFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-900 rounded border border-emerald-200 text-[11px] font-medium">
+              <span>Plant: <strong>{branchFilter} Purchase</strong></span>
+              <button type="button" onClick={() => setBranchFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {supplierFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-900 rounded border border-amber-200 text-[11px] font-medium">
+              <span>Supplier: <strong>{supplierFilter}</strong></span>
+              <button type="button" onClick={() => setSupplierFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {materialFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-900 rounded border border-blue-200 text-[11px] font-medium">
+              <span>Material: <strong>{materialFilter}</strong></span>
+              <button type="button" onClick={() => setMaterialFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {monthFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-100 text-neutral-800 rounded border border-neutral-200 text-[11px] font-medium">
+              <span>Month: <strong>{formatMonthLabel(monthFilter)}</strong></span>
+              <button type="button" onClick={() => setMonthFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {statusFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-100 text-neutral-800 rounded border border-neutral-200 text-[11px] font-medium">
+              <span>Status: <strong>{statusFilter}</strong></span>
+              <button type="button" onClick={() => setStatusFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {sortBy !== 'latest' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-100 text-neutral-800 rounded border border-neutral-200 text-[11px] font-medium">
+              <span>Sort: <strong>{sortLabels[sortBy] || sortBy}</strong></span>
+              <button type="button" onClick={() => setSortBy('latest')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {searchTerm && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-100 text-neutral-800 rounded border border-neutral-200 text-[11px] font-medium">
+              <span>Search: <strong>"{searchTerm}"</strong></span>
+              <button type="button" onClick={() => setSearchTerm('')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+
+          <div className="ml-auto flex items-center gap-3">
+            {activeTab === 'orders' && (
+              <span className="text-[11px] font-mono text-neutral-600">
+                Filtered ({filteredPOs.length}): <strong className="text-neutral-900">₹{(Math.round(filteredPOTotalAmount * 100) / 100).toLocaleString('en-IN')}</strong>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="text-[11px] text-rose-600 hover:underline font-medium cursor-pointer"
+            >
+              Clear All
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: PURCHASE ORDERS */}
       {activeTab === 'orders' && (
@@ -443,18 +869,34 @@ export const PurchaseModule: React.FC = () => {
                 {filteredPOs.length === 0 && (
                   <tr>
                     <td colSpan={8} className="p-8 text-center text-neutral-500">
-                      <p className="mb-2 text-xs">No Purchase Orders found.</p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuickAddType('Purchase Order');
-                          setIsQuickAddOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add First Purchase Order</span>
-                      </button>
+                      {isFilterActive || searchTerm ? (
+                        <>
+                          <p className="mb-2 text-xs">No Purchase Orders match the current filters.</p>
+                          <button
+                            type="button"
+                            onClick={resetAllFilters}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Clear Filters</span>
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="mb-2 text-xs">No Purchase Orders found.</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickAddType('Purchase Order');
+                              setIsQuickAddOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add First Purchase Order</span>
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 )}
@@ -548,15 +990,31 @@ export const PurchaseModule: React.FC = () => {
                 {filteredGRNs.length === 0 && (
                   <tr>
                     <td colSpan={8} className="p-8 text-center text-neutral-500">
-                      <p className="mb-2 text-xs">No Goods Receipt Notes found.</p>
-                      <button
-                        type="button"
-                        onClick={handleOpenAddGRN}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add First GRN</span>
-                      </button>
+                      {isFilterActive || searchTerm ? (
+                        <>
+                          <p className="mb-2 text-xs">No Goods Receipt Notes match the current filters.</p>
+                          <button
+                            type="button"
+                            onClick={resetAllFilters}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Clear Filters</span>
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="mb-2 text-xs">No Goods Receipt Notes found.</p>
+                          <button
+                            type="button"
+                            onClick={handleOpenAddGRN}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add First GRN</span>
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 )}
