@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Plus, 
   Boxes, 
@@ -11,7 +11,10 @@ import {
   Layers,
   Edit,
   Trash2,
-  X
+  X,
+  Filter,
+  ChevronDown,
+  RotateCcw
 } from 'lucide-react';
 import { useERP } from '../../context/ERPContext';
 import { RawMaterial } from '../../types/erp';
@@ -32,7 +35,13 @@ export const RawMaterialModule: React.FC = () => {
   } = useERP();
 
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [stockStatusFilter, setStockStatusFilter] = useState<string>('All');
+  const [unitFilter, setUnitFilter] = useState<string>('All');
+  const [supplierFilter, setSupplierFilter] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<string>('latest');
   const [searchTerm, setSearchTerm] = useState('');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
 
   // Modal states
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -40,9 +49,25 @@ export const RawMaterialModule: React.FC = () => {
   const [deletingRMId, setDeletingRMId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Click outside to close filter popover
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
+        setIsFilterOpen(false);
+      }
+    };
+    if (isFilterOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isFilterOpen]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isFilterOpen) setIsFilterOpen(false);
         if (isAddOpen) setIsAddOpen(false);
         if (editingRM) setEditingRM(null);
         if (deletingRMId) setDeletingRMId(null);
@@ -50,7 +75,7 @@ export const RawMaterialModule: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAddOpen, editingRM, deletingRMId]);
+  }, [isAddOpen, editingRM, deletingRMId, isFilterOpen]);
 
   // Helper to compute next auto-incremented SKU code starting from RM-1
   const getNextRMSku = (items: RawMaterial[]): string => {
@@ -125,13 +150,102 @@ export const RawMaterialModule: React.FC = () => {
     'Consumable'
   ];
 
-  const filteredMaterials = sortByLatest(rawMaterials.filter(rm => {
-    const matchesCat = categoryFilter === 'All' || rm.category === categoryFilter;
-    const matchesSearch = rm.materialName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rm.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rm.primarySupplier.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCat && matchesSearch;
-  }));
+  const uniqueUnits = useMemo(() => {
+    const units = new Set<string>();
+    rawMaterials.forEach(rm => {
+      if (rm.unit && rm.unit.trim()) units.add(rm.unit.trim());
+    });
+    return Array.from(units).sort();
+  }, [rawMaterials]);
+
+  const uniqueSuppliers = useMemo(() => {
+    const supps = new Set<string>();
+    rawMaterials.forEach(rm => {
+      if (rm.primarySupplier && rm.primarySupplier.trim()) {
+        supps.add(rm.primarySupplier.trim());
+      }
+    });
+    return Array.from(supps).sort();
+  }, [rawMaterials]);
+
+  const activePopoverFilterCount =
+    (stockStatusFilter !== 'All' ? 1 : 0) +
+    (unitFilter !== 'All' ? 1 : 0) +
+    (supplierFilter !== 'All' ? 1 : 0) +
+    (sortBy !== 'latest' ? 1 : 0);
+
+  const isFilterActive =
+    categoryFilter !== 'All' ||
+    stockStatusFilter !== 'All' ||
+    unitFilter !== 'All' ||
+    supplierFilter !== 'All' ||
+    sortBy !== 'latest';
+
+  const resetAllFilters = () => {
+    setCategoryFilter('All');
+    setStockStatusFilter('All');
+    setUnitFilter('All');
+    setSupplierFilter('All');
+    setSortBy('latest');
+    setSearchTerm('');
+  };
+
+  const filteredMaterials = useMemo(() => {
+    const filtered = rawMaterials.filter(rm => {
+      const matchesCat = categoryFilter === 'All' || rm.category === categoryFilter;
+
+      const isBelowReorder = rm.currentStock <= rm.reorderLevel;
+      let matchesStock = true;
+      if (stockStatusFilter === 'reorder') matchesStock = isBelowReorder;
+      else if (stockStatusFilter === 'adequate') matchesStock = !isBelowReorder;
+      else if (stockStatusFilter === 'in_stock') matchesStock = rm.currentStock > 0;
+      else if (stockStatusFilter === 'out_of_stock') matchesStock = rm.currentStock <= 0;
+
+      const matchesUnit = unitFilter === 'All' || rm.unit === unitFilter;
+
+      let matchesSupplier = true;
+      if (supplierFilter === 'Unassigned') {
+        matchesSupplier = !rm.primarySupplier || !rm.primarySupplier.trim();
+      } else if (supplierFilter !== 'All') {
+        matchesSupplier = (rm.primarySupplier || '').trim() === supplierFilter;
+      }
+
+      const term = searchTerm.toLowerCase();
+      const matchesSearch =
+        !term ||
+        rm.materialName.toLowerCase().includes(term) ||
+        rm.sku.toLowerCase().includes(term) ||
+        (rm.primarySupplier || '').toLowerCase().includes(term);
+
+      return matchesCat && matchesStock && matchesUnit && matchesSupplier && matchesSearch;
+    });
+
+    if (sortBy === 'latest') {
+      return sortByLatest(filtered);
+    }
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'name-asc') return a.materialName.localeCompare(b.materialName);
+      if (sortBy === 'name-desc') return b.materialName.localeCompare(a.materialName);
+      if (sortBy === 'stock-desc') return b.currentStock - a.currentStock;
+      if (sortBy === 'stock-asc') return a.currentStock - b.currentStock;
+      return 0;
+    });
+  }, [rawMaterials, categoryFilter, stockStatusFilter, unitFilter, supplierFilter, sortBy, searchTerm]);
+
+  const stockStatusLabels: Record<string, string> = {
+    reorder: 'Reorder / Low Stock',
+    adequate: 'Adequate Stock',
+    in_stock: 'In Stock (> 0)',
+    out_of_stock: 'Out of Stock (0)'
+  };
+
+  const sortLabels: Record<string, string> = {
+    'name-asc': 'Name (A-Z)',
+    'name-desc': 'Name (Z-A)',
+    'stock-desc': 'Stock (High-Low)',
+    'stock-asc': 'Stock (Low-High)'
+  };
 
   const totalRawStockValue = rawMaterials.reduce((acc, curr) => {
     const qty = curr.unit === 'MT' ? curr.currentStock : curr.currentStock;
@@ -145,8 +259,8 @@ export const RawMaterialModule: React.FC = () => {
       {/* Header */}
       <ModuleHeader
         tabs={
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-neutral-200 pb-3">
-            <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto p-1 bg-neutral-100 rounded-lg">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-neutral-200 pb-3">
+            <div className="flex items-center gap-1 overflow-x-auto w-full lg:w-auto p-1 bg-neutral-100 rounded-lg">
               {categories.map(cat => (
                 <button
                   key={cat}
@@ -160,15 +274,153 @@ export const RawMaterialModule: React.FC = () => {
               ))}
             </div>
 
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search material SKU, name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="text-xs pl-8 pr-3 py-1.5 bg-white border border-neutral-200 rounded-md w-full outline-none text-neutral-800"
-              />
+            <div className="flex items-center gap-2 w-full lg:w-auto justify-end">
+              <div className="relative flex-1 sm:w-56">
+                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" />
+                <input
+                  type="text"
+                  placeholder="Search material SKU, name..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="text-xs pl-8 pr-3 py-1.5 bg-white border border-neutral-200 rounded-md w-full outline-none text-neutral-800"
+                />
+              </div>
+
+              {/* Filter Button & Dropdown Popover */}
+              <div className="relative" ref={filterRef}>
+                <button
+                  type="button"
+                  id="raw-material-filter-btn"
+                  onClick={() => setIsFilterOpen(!isFilterOpen)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${
+                    activePopoverFilterCount > 0
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
+                      : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs'
+                  }`}
+                  title="Filter raw materials"
+                >
+                  <Filter className={`w-3.5 h-3.5 ${activePopoverFilterCount > 0 ? 'text-emerald-700' : 'text-neutral-500'}`} />
+                  <span>Filter</span>
+                  <ChevronDown className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${isFilterOpen ? 'rotate-180 text-neutral-700' : ''}`} />
+                  {activePopoverFilterCount > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center">
+                      {activePopoverFilterCount}
+                    </span>
+                  )}
+                </button>
+
+                {isFilterOpen && (
+                  <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-neutral-200 p-4 z-40 space-y-3.5 text-xs">
+                    <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
+                      <div className="flex items-center gap-1.5 font-semibold text-neutral-900">
+                        <Filter className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>Raw Material Filters</span>
+                      </div>
+                      {isFilterActive && (
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="text-[11px] text-neutral-500 hover:text-rose-600 cursor-pointer transition-colors"
+                        >
+                          Reset All
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Stock Status Filter */}
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-neutral-700">
+                        Stock Status / Reorder Alert
+                      </label>
+                      <CustomSelect
+                        value={stockStatusFilter}
+                        onChange={setStockStatusFilter}
+                        options={[
+                          { value: 'All', label: 'All Stock Statuses' },
+                          { value: 'reorder', label: 'Low Stock / Reorder Alert' },
+                          { value: 'adequate', label: 'Adequate Stock' },
+                          { value: 'in_stock', label: 'In Stock (> 0)' },
+                          { value: 'out_of_stock', label: 'Out of Stock (0)' }
+                        ]}
+                      />
+                    </div>
+
+                    {/* Unit Filter */}
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-neutral-700">
+                        Measurement Unit
+                      </label>
+                      <CustomSelect
+                        value={unitFilter}
+                        onChange={setUnitFilter}
+                        options={[
+                          { value: 'All', label: 'All Units' },
+                          ...uniqueUnits.map(u => ({ value: u, label: u }))
+                        ]}
+                      />
+                    </div>
+
+                    {/* Supplier Filter */}
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-neutral-700">
+                        Primary Supplier
+                      </label>
+                      <CustomSelect
+                        value={supplierFilter}
+                        onChange={setSupplierFilter}
+                        options={[
+                          { value: 'All', label: 'All Suppliers' },
+                          { value: 'Unassigned', label: 'Unassigned / No Supplier' },
+                          ...uniqueSuppliers.map(s => ({ value: s, label: s }))
+                        ]}
+                      />
+                    </div>
+
+                    {/* Sort Order */}
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-medium text-neutral-700">
+                        Sort Order
+                      </label>
+                      <CustomSelect
+                        value={sortBy}
+                        onChange={setSortBy}
+                        options={[
+                          { value: 'latest', label: 'Latest Added First' },
+                          { value: 'name-asc', label: 'Material Name (A to Z)' },
+                          { value: 'name-desc', label: 'Material Name (Z to A)' },
+                          { value: 'stock-desc', label: 'Current Stock (High to Low)' },
+                          { value: 'stock-asc', label: 'Current Stock (Low to High)' }
+                        ]}
+                      />
+                    </div>
+
+                    <div className="pt-2 border-t border-neutral-100 flex items-center justify-between">
+                      <span className="text-[10px] text-neutral-500">
+                        Showing {filteredMaterials.length} of {rawMaterials.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsFilterOpen(false)}
+                        className="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-xs font-semibold cursor-pointer"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {isFilterActive && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="px-2.5 py-1.5 text-xs text-neutral-600 hover:text-rose-600 border border-neutral-200 hover:border-rose-200 rounded-md bg-white hover:bg-rose-50 transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
+                  title="Reset all filters"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              )}
             </div>
           </div>
         }
@@ -202,6 +454,60 @@ export const RawMaterialModule: React.FC = () => {
           </button>
         </div>
       </ModuleHeader>
+
+      {/* Active Filter Chips Bar */}
+      {isFilterActive && (
+        <div className="flex flex-wrap items-center gap-2 text-xs bg-white border border-neutral-200 rounded-lg px-3 py-2 shadow-2xs">
+          <span className="text-neutral-500 font-medium mr-1">Active Filters:</span>
+          {categoryFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-100 text-neutral-800 rounded border border-neutral-200 text-[11px] font-medium">
+              <span>Category: <strong>{categoryFilter}</strong></span>
+              <button type="button" onClick={() => setCategoryFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {stockStatusFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-900 rounded border border-emerald-200 text-[11px] font-medium">
+              <span>Status: <strong>{stockStatusLabels[stockStatusFilter] || stockStatusFilter}</strong></span>
+              <button type="button" onClick={() => setStockStatusFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {unitFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-900 rounded border border-blue-200 text-[11px] font-medium">
+              <span>Unit: <strong>{unitFilter}</strong></span>
+              <button type="button" onClick={() => setUnitFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {supplierFilter !== 'All' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-900 rounded border border-amber-200 text-[11px] font-medium">
+              <span>Supplier: <strong>{supplierFilter}</strong></span>
+              <button type="button" onClick={() => setSupplierFilter('All')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {sortBy !== 'latest' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-100 text-neutral-800 rounded border border-neutral-200 text-[11px] font-medium">
+              <span>Sort: <strong>{sortLabels[sortBy] || sortBy}</strong></span>
+              <button type="button" onClick={() => setSortBy('latest')} className="hover:text-rose-600 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="text-[11px] text-rose-600 hover:underline font-medium ml-auto cursor-pointer"
+          >
+            Clear All
+          </button>
+        </div>
+      )}
 
       {/* Raw Materials Table */}
       <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
@@ -291,15 +597,31 @@ export const RawMaterialModule: React.FC = () => {
               {filteredMaterials.length === 0 && (
                 <tr>
                   <td colSpan={10} className="p-8 text-center text-neutral-500">
-                    <p className="mb-2 text-xs">No Raw Materials found.</p>
-                    <button
-                      type="button"
-                      onClick={() => { resetRMForm(); setIsAddOpen(true); }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add First Raw Material</span>
-                    </button>
+                    {isFilterActive || searchTerm ? (
+                      <>
+                        <p className="mb-2 text-xs">No raw materials match the current filters.</p>
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Clear Filters</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="mb-2 text-xs">No Raw Materials found.</p>
+                        <button
+                          type="button"
+                          onClick={() => { resetRMForm(); setIsAddOpen(true); }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add First Raw Material</span>
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               )}
