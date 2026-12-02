@@ -471,7 +471,7 @@ export const PurchaseModule: React.FC = () => {
             <table className="w-full text-xs text-left min-w-[800px]">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                  <th className="p-3">GRN # &amp; Date</th>
+                  <th className="p-3">GRN &amp; Date</th>
                   <th className="p-3">PO Reference</th>
                   <th className="p-3">Supplier &amp; Vehicle</th>
                   <th className="p-3">Material &amp; Batch</th>
@@ -736,10 +736,10 @@ export const PurchaseModule: React.FC = () => {
                   <div className="space-y-2">
                     {numOrd > 0 && numRec > 0 && (
                       <div className={`p-2.5 rounded-lg text-xs flex items-center justify-between border ${diff > 0
-                          ? 'bg-amber-50 border-amber-200 text-amber-900'
-                          : diff < 0
-                            ? 'bg-blue-50 border-blue-200 text-blue-900'
-                            : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : diff < 0
+                          ? 'bg-blue-50 border-blue-200 text-blue-900'
+                          : 'bg-emerald-50 border-emerald-200 text-emerald-900'
                         }`}>
                         <div className="flex items-center gap-1.5 font-medium">
                           {diff > 0 ? (

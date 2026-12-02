@@ -536,7 +536,11 @@ export const RawMaterialModule: React.FC = () => {
                   <tr key={rm.id} className="hover:bg-neutral-50/70 transition-colors">
                     <td className="p-3 text-center">
                       <div className="font-bold text-neutral-900">{rm.materialName}</div>
-                      <div className="text-[10px] text-neutral-400 font-mono">{rm.sku} · Supplier: {rm.primarySupplier.split(' ')[0]}</div>
+                      <div className="mt-1">
+                        <span className="inline-block bg-neutral-100 border border-neutral-200/80 px-1.5 py-0.5 rounded text-[10px] font-mono text-neutral-600">
+                          {rm.sku}
+                        </span>
+                      </div>
                     </td>
                     <td className="p-3 text-center">
                       <div className="text-neutral-700">{rm.category}</div>

@@ -1,6 +1,6 @@
 // Types for Amar Mine Chem Industries ERP
 
-export type UserRole = 
+export type UserRole =
   | 'Owner / Admin'
   | 'Sales'
   | 'Purchase'
@@ -31,7 +31,7 @@ export interface CompanyProfile {
   branch?: string;
 }
 
-export type LeadStage = 
+export type LeadStage =
   | 'New'
   | 'Contacted'
   | 'Follow-up'
@@ -196,7 +196,7 @@ export interface Quotation {
   status: 'Draft' | 'Sent' | 'Accepted' | 'Converted to Order' | 'Rejected';
 }
 
-export type SalesOrderStatus = 
+export type SalesOrderStatus =
   | 'Pending'
   | 'Confirmed'
   | 'Partially Dispatched'
@@ -242,7 +242,7 @@ export interface SalesOrder {
   remainingQuantityMT?: number;
 }
 
-export type PurchaseOrderStatus = 
+export type PurchaseOrderStatus =
   | 'Draft'
   | 'Approved'
   | 'Issued'
@@ -300,7 +300,7 @@ export interface QCInspection {
   id: string;
   qcNumber: string;
   type: 'Incoming Raw Material' | 'In-Process Production' | 'Finished Goods';
-  referenceId: string; // GRN # or Production Order # or Batch #
+  referenceId: string; // GRN or Production Order # or Batch #
   itemCode: string;
   itemName: string;
   batchLotNumber: string;
@@ -319,7 +319,7 @@ export interface QCInspection {
   remarks: string;
 }
 
-export type ProductionOrderStatus = 
+export type ProductionOrderStatus =
   | 'Draft'
   | 'Planned'
   | 'Material Ready'
@@ -416,7 +416,7 @@ export interface StockMovement {
   performedBy: string;
 }
 
-export type DispatchStatus = 
+export type DispatchStatus =
   | 'Ready'
   | 'Loaded'
   | 'Dispatched'
@@ -467,7 +467,7 @@ export interface VehicleMaster {
   insuranceExpiry?: string;
 }
 
-export type InvoicePaymentStatus = 
+export type InvoicePaymentStatus =
   | 'Unpaid'
   | 'Partially Paid'
   | 'Paid'
@@ -521,18 +521,18 @@ export interface PaymentTransaction {
 export interface ExpenseRecord {
   id: string;
   expenseNumber: string;
-  category: 
-    | 'Electricity & Power'
-    | 'Fuel & Diesel (DG/Boiler)'
-    | 'Labour & Wages'
-    | 'Freight & Transport'
-    | 'Machinery Repairs & Spares'
-    | 'Packaging Materials'
-    | 'Factory Rent'
-    | 'Staff Salaries'
-    | 'Lab Testing & R&D'
-    | 'Office & Admin'
-    | 'Miscellaneous';
+  category:
+  | 'Electricity & Power'
+  | 'Fuel & Diesel (DG/Boiler)'
+  | 'Labour & Wages'
+  | 'Freight & Transport'
+  | 'Machinery Repairs & Spares'
+  | 'Packaging Materials'
+  | 'Factory Rent'
+  | 'Staff Salaries'
+  | 'Lab Testing & R&D'
+  | 'Office & Admin'
+  | 'Miscellaneous';
   date: string;
   amount: number;
   paidFromAccount: string;
