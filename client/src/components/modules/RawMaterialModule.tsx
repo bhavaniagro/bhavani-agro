@@ -140,6 +140,8 @@ export const RawMaterialModule: React.FC = () => {
     }
   }, [isAddOpen, rawMaterials]);
 
+  const unitOptions: RawMaterial['unit'][] = ['MT', 'KG', 'Bags', 'Liters', 'Units', 'NOS'];
+
   const categories = [
     'All',
     'Mineral Ore',
@@ -716,8 +718,8 @@ export const RawMaterialModule: React.FC = () => {
                   <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit</label>
                   <CustomSelect
                     value={newRM.unit}
-                    onChange={(val) => setNewRM({ ...newRM, unit: val as any })}
-                    options={['MT', 'KG', 'Bags', 'Liters', 'Units', 'NOS']}
+                    onChange={(val) => setNewRM({ ...newRM, unit: val as RawMaterial['unit'] })}
+                    options={unitOptions}
                   />
                 </div>
               </div>
@@ -840,14 +842,24 @@ export const RawMaterialModule: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-medium text-neutral-600 mb-1">Reorder Level</label>
-                <input
-                  type="number"
-                  value={editingRM.reorderLevel}
-                  onChange={(e) => setEditingRM({ ...editingRM, reorderLevel: Number(e.target.value) })}
-                  className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Unit</label>
+                  <CustomSelect
+                    value={editingRM.unit}
+                    onChange={(val) => setEditingRM({ ...editingRM, unit: val as RawMaterial['unit'] })}
+                    options={unitOptions}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-600 mb-1">Reorder Level</label>
+                  <input
+                    type="number"
+                    value={editingRM.reorderLevel}
+                    onChange={(e) => setEditingRM({ ...editingRM, reorderLevel: Number(e.target.value) })}
+                    className="w-full p-2 bg-neutral-50 border border-neutral-200 rounded text-xs outline-none focus:border-neutral-900"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
