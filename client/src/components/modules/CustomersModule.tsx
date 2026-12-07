@@ -48,6 +48,7 @@ export const CustomersModule: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('name-asc'); // 'name-asc', 'name-desc', 'code-asc', 'code-desc', 'balance-desc', 'sales-desc'
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
+  const rightPanelRef = useRef<HTMLDivElement>(null);
 
   // Edit & Delete modal states
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
@@ -219,9 +220,9 @@ export const CustomersModule: React.FC = () => {
   const availableCustCredit = activeCustomer ? Math.max(0, activeCustomer.creditLimit - usedCustCredit) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 lg:space-y-0 lg:flex lg:flex-col lg:gap-4 lg:h-[calc(100vh-6.5rem)]">
       {/* Header */}
-      <ModuleHeader>
+      <ModuleHeader className="lg:shrink-0">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-neutral-900">
@@ -391,11 +392,11 @@ export const CustomersModule: React.FC = () => {
         </div>
       </ModuleHeader>
 
-      {/* Main Split: Directory on Left, Profile View on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Main Split: Directory on Left, Profile View on Right (Independent Scrolling Panes) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:flex-1 lg:min-h-0">
         {/* Left: Customer List */}
-        <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs divide-y divide-neutral-100">
-          <div className="p-3 bg-neutral-50 border-b border-neutral-200 flex items-center gap-2">
+        <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs flex flex-col lg:h-full lg:min-h-0">
+          <div className="p-3 bg-neutral-50 border-b border-neutral-200 flex items-center gap-2 shrink-0">
             <Search className="w-3.5 h-3.5 text-neutral-400" />
             <input
               type="text"
@@ -416,12 +417,15 @@ export const CustomersModule: React.FC = () => {
             )}
           </div>
 
-          <div className="divide-y divide-neutral-100 max-h-[650px] overflow-y-auto">
+          <div className="divide-y divide-neutral-100 max-h-[500px] lg:max-h-none lg:flex-1 overflow-y-auto overscroll-contain">
             {filteredCustomers.length > 0 ? (
               filteredCustomers.map(c => (
                 <div
                   key={c.id}
-                  onClick={() => setSelectedCustomer(c)}
+                  onClick={() => {
+                    setSelectedCustomer(c);
+                    rightPanelRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className={`p-3.5 cursor-pointer transition-colors text-xs space-y-1 ${activeCustomer?.id === c.id
                     ? 'bg-emerald-50/60 border-l-4 border-l-emerald-600'
                     : 'hover:bg-neutral-50/70'
@@ -460,7 +464,10 @@ export const CustomersModule: React.FC = () => {
         </div>
 
         {/* Right: 360 Degree Customer Profile */}
-        <div className="lg:col-span-2 space-y-4">
+        <div
+          ref={rightPanelRef}
+          className="lg:col-span-2 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1 overscroll-contain space-y-4"
+        >
           {activeCustomer ? (
             <div className="bg-white border border-neutral-200 rounded-xl p-5 space-y-5 shadow-2xs text-xs">
               {/* Profile Header */}
