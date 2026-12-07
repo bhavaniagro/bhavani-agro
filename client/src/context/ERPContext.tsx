@@ -11,6 +11,7 @@ import {
   Lead,
   SalesOrder,
   SalesOrderStatus,
+  HistoricalSale,
   PurchaseOrder,
   GRN,
   QCInspection,
@@ -94,6 +95,7 @@ import {
   updateSalesOrderFromApi,
   deleteSalesOrderFromApi,
 } from "../services/api/salesOrderApi.service";
+import { getHistoricalSalesFromApi } from "../services/api/historicalSaleApi.service";
 import {
   getPurchaseOrdersFromApi,
   createPurchaseOrderFromApi,
@@ -303,6 +305,7 @@ interface ERPContextType {
   boms: BOM[];
   leads: Lead[];
   salesOrders: SalesOrder[];
+  historicalSales: HistoricalSale[];
   purchaseOrders: PurchaseOrder[];
   grns: GRN[];
   qcInspections: QCInspection[];
@@ -547,6 +550,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [boms, setBOMs] = useState<BOM[]>(() => loadCached('boms', sortByLatest(initialBOMs)));
   const [leads, setLeads] = useState<Lead[]>(() => loadCached('leads', sortByLatest(initialLeads)));
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>(() => loadCached('salesOrders', sortByLatest(initialSalesOrders)));
+  const [historicalSales, setHistoricalSales] = useState<HistoricalSale[]>(() => loadCached('historicalSales', []));
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(() => loadCached('purchaseOrders', sortByLatest(initialPurchaseOrders)));
   const [grns, setGRNs] = useState<GRN[]>(() => loadCached('grns', sortByLatest(initialGRNs)));
   const [qcInspections, setQCInspections] = useState<QCInspection[]>(() => loadCached('qcInspections', sortByLatest(initialQCInspections)));
@@ -571,6 +575,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => { saveCached('rawMaterials', rawMaterials); }, [rawMaterials]);
   useEffect(() => { saveCached('products', products); }, [products]);
   useEffect(() => { saveCached('salesOrders', salesOrders); }, [salesOrders]);
+  useEffect(() => { saveCached('historicalSales', historicalSales); }, [historicalSales]);
   useEffect(() => { saveCached('purchaseOrders', purchaseOrders); }, [purchaseOrders]);
   useEffect(() => { saveCached('grns', grns); }, [grns]);
   useEffect(() => { saveCached('qcInspections', qcInspections); }, [qcInspections]);
@@ -619,7 +624,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const syncStartTime = new Date().toISOString();
 
       const [
-        custs, lds, supps, rms, prods, sos, pos, grnList, qcs, pOrders, pBatches, bomsList,
+        custs, lds, supps, rms, prods, sos, histSales, pos, grnList, qcs, pOrders, pBatches, bomsList,
         movs, disps, vehs, invs, pmts, exps, emps, machs, machHist, docs, comp
       ] = await Promise.allSettled([
         getCustomersFromApi(since),
@@ -628,6 +633,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getRawMaterialsFromApi(since),
         getProductsFromApi(since),
         getSalesOrdersFromApi(since),
+        getHistoricalSalesFromApi(since),
         getPurchaseOrdersFromApi(since),
         getGRNsFromApi(since),
         fetchQCInspectionsFromApi(since),
@@ -662,6 +668,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setProducts(prev => mergeDelta(prev, normalized));
         }
         if (sos.status === 'fulfilled' && sos.value && sos.value.length > 0) setSalesOrders(prev => mergeDelta(prev, sos.value));
+        if (histSales.status === 'fulfilled' && histSales.value && histSales.value.length > 0) setHistoricalSales(prev => mergeDelta(prev, histSales.value));
         if (pos.status === 'fulfilled' && pos.value && pos.value.length > 0) setPurchaseOrders(prev => mergeDelta(prev, pos.value));
         if (grnList.status === 'fulfilled' && grnList.value && grnList.value.length > 0) setGRNs(prev => mergeDelta(prev, grnList.value));
         if (qcs.status === 'fulfilled' && qcs.value && qcs.value.length > 0) setQCInspections(prev => mergeDelta(prev, qcs.value));
@@ -694,6 +701,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setProducts(sortByLatest(normalized));
         }
         if (sos.status === 'fulfilled' && sos.value) setSalesOrders(sortByLatest(sos.value));
+        if (histSales.status === 'fulfilled' && histSales.value) setHistoricalSales(sortByLatest(histSales.value));
         if (pos.status === 'fulfilled' && pos.value) setPurchaseOrders(sortByLatest(pos.value));
         if (grnList.status === 'fulfilled' && grnList.value) setGRNs(sortByLatest(grnList.value));
         if (qcs.status === 'fulfilled' && qcs.value) setQCInspections(sortByLatest(qcs.value));
@@ -2669,6 +2677,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         boms,
         leads,
         salesOrders,
+        historicalSales,
         purchaseOrders,
         grns,
         qcInspections,
