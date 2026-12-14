@@ -1,59 +1,30 @@
 import { db } from "../config/firebase";
+import { createShardedRepository } from "./shardedStore";
 
-const customersCollection = db.collection("customers");
+const mastersDoc = db.collection("erp_core").doc("masters");
+const catalogsCol = mastersDoc.collection("catalogs");
+
+const store = createShardedRepository({
+    entity: "customers",
+    syncModuleKey: "customers",
+    parentDocRef: mastersDoc,
+    subCollectionRef: catalogsCol,
+    isSharedCatalog: true,
+    getBucketPrefix: () => "customers",
+});
 
 export async function getAllCustomers() {
-    const snapshot = await customersCollection.get();
-
-    return snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    }));
+    return store.getAll();
 }
 
 export async function createCustomer(data: Record<string, unknown>) {
-    const docRef = data.id
-        ? customersCollection.doc(String(data.id))
-        : customersCollection.doc();
-
-    const payload = {
-        ...data,
-        id: docRef.id,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-    };
-
-    await docRef.set(payload, { merge: true });
-    const createdDoc = await docRef.get();
-
-    return {
-        id: createdDoc.id,
-        ...createdDoc.data(),
-    };
+    return store.create(data);
 }
 
-export async function updateCustomer(
-    id: string,
-    data: Record<string, unknown>
-) {
-    const customerRef = customersCollection.doc(id);
-
-    await customerRef.set(
-        {
-            ...data,
-            updatedAt: new Date(),
-        },
-        { merge: true }
-    );
-
-    const updatedDoc = await customerRef.get();
-
-    return {
-        id: updatedDoc.id,
-        ...updatedDoc.data(),
-    };
+export async function updateCustomer(id: string, data: Record<string, unknown>) {
+    return store.update(id, data);
 }
 
 export async function deleteCustomer(id: string): Promise<void> {
-    await customersCollection.doc(id).delete();
+    await store.remove(id);
 }
