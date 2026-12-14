@@ -28,6 +28,7 @@ export const CustomersModule: React.FC = () => {
   const {
     customers,
     salesOrders,
+    historicalSales,
     invoices,
     dispatches,
     setIsQuickAddOpen,
@@ -81,6 +82,23 @@ export const CustomersModule: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [editingCustomer, deletingCustomerId, isFilterOpen]);
+
+  // Precompute exact 1-to-1 historical sales totals per customer (by customerId / customerCode)
+  const historicalSalesTotalByKey = useMemo(() => {
+    const map = new Map<string, number>();
+    historicalSales.forEach(h => {
+      const amt = Number(h.totalAmount) || 0;
+      if (h.customerId) map.set(h.customerId, (map.get(h.customerId) || 0) + amt);
+      if (h.customerCode) map.set(h.customerCode, (map.get(h.customerCode) || 0) + amt);
+    });
+    return map;
+  }, [historicalSales]);
+
+  const getCustomerDisplaySales = (c: Customer): number => {
+    const stored = Number(c.totalSales) || 0;
+    if (stored > 0) return stored;
+    return Math.round((historicalSalesTotalByKey.get(c.id) || historicalSalesTotalByKey.get(c.code) || 0) * 100) / 100;
+  };
 
   // Unique dynamic states and customer types from data
   const uniqueStates = useMemo(() => {
@@ -181,7 +199,7 @@ export const CustomersModule: React.FC = () => {
         return (Number(b.outstandingBalance) || 0) - (Number(a.outstandingBalance) || 0);
       }
       if (sortBy === 'sales-desc') {
-        return (Number(b.totalSales) || 0) - (Number(a.totalSales) || 0);
+        return getCustomerDisplaySales(b) - getCustomerDisplaySales(a);
       }
       return (a.customerName || '').localeCompare(b.customerName || '', undefined, { sensitivity: 'base' });
     });
@@ -212,12 +230,62 @@ export const CustomersModule: React.FC = () => {
 
   // 360 Degree Customer Profile data
   const custOrders = activeCustomer ? sortByLatest(salesOrders.filter(s => isCustomerMatch(s.customerId, s.customerName, activeCustomer))) : [];
+  // Strict 1-to-1 match for historicalSales by customerId / customerCode (no fuzzy name fallback)
+  const custHistoricalSales = useMemo(() => {
+    if (!activeCustomer) return [];
+    return sortByLatest(
+      historicalSales.filter(h =>
+        (h.customerId && h.customerId === activeCustomer.id) ||
+        (h.customerCode && h.customerCode === activeCustomer.code)
+      )
+    );
+  }, [activeCustomer, historicalSales]);
+
+  const combinedRecentOrders = useMemo(() => {
+    const liveRows = custOrders.map(o => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      orderDate: o.orderDate || o.deliveryDate || '',
+      productName: o.productName,
+      sublabel: o.packagingMaterial ? `${o.packagingUnits || 0} ${o.packagingMaterial}` : '',
+      quantityText: `${o.quantityMT} MT`,
+      totalAmount: Number(o.totalAmount) || 0,
+      status: o.status,
+      branch: '' as string,
+      isHistorical: false
+    }));
+
+    const histRows = custHistoricalSales.map(h => ({
+      id: h.id,
+      orderNumber: h.billNumber,
+      orderDate: h.orderDate || '',
+      productName: h.productName,
+      sublabel: h.bardanBags && h.bardanBags > 0 ? `+ ${h.bardanBags.toLocaleString('en-IN')} Bags Bardan` : '',
+      quantityText: h.unit === 'Mixed' ? `${h.quantity}` : `${h.quantity} ${h.unit}`,
+      totalAmount: Number(h.totalAmount) || 0,
+      status: h.status || 'Dispatched',
+      branch: h.branch === 'Bhavnagar Sale' ? 'Bhavnagar' : 'Palej',
+      isHistorical: true
+    }));
+
+    return [...liveRows, ...histRows].sort((a, b) => {
+      const tA = a.orderDate ? new Date(a.orderDate).getTime() : 0;
+      const tB = b.orderDate ? new Date(b.orderDate).getTime() : 0;
+      if (tA !== tB) return tB - tA;
+      return b.id.localeCompare(a.id);
+    });
+  }, [custOrders, custHistoricalSales]);
+
   const custInvoices = activeCustomer ? sortByLatest(invoices.filter(i => isCustomerMatch(i.customerId, i.customerName, activeCustomer))) : [];
   const custDispatches = activeCustomer ? sortByLatest(dispatches.filter(d => isCustomerMatch(d.customerId, d.customerName, activeCustomer))) : [];
 
   const activeCustOrders = custOrders.filter(o => o.status !== 'Cancelled' && o.status !== 'Rejected');
   const usedCustCredit = activeCustOrders.reduce((acc, curr) => acc + curr.totalAmount, 0);
   const availableCustCredit = activeCustomer ? Math.max(0, activeCustomer.creditLimit - usedCustCredit) : 0;
+  const custTotalSalesAmount = Math.round(
+    ((activeCustomer ? Number(activeCustomer.totalSales) || 0 : 0) ||
+      combinedRecentOrders.reduce((acc, curr) => acc + curr.totalAmount, 0)) * 100
+  ) / 100;
 
   return (
     <div className="space-y-6 lg:space-y-0 lg:flex lg:flex-col lg:gap-4 lg:h-[calc(100vh-6.5rem)]">
@@ -439,7 +507,7 @@ export const CustomersModule: React.FC = () => {
                     {c.contactPerson ? `${c.contactPerson} · ${c.state || ''}` : (c.state || 'Gujarat')}
                   </div>
                   <div className="text-[10px] text-neutral-400 font-mono flex items-center justify-between pt-1">
-                    <span>Sales: ₹{(Number(c.totalSales) || 0).toLocaleString('en-IN')}</span>
+                    <span>Sales: ₹{getCustomerDisplaySales(c).toLocaleString('en-IN')}</span>
                     <span className={(Number(c.outstandingBalance) || 0) > 0 ? 'text-amber-800 font-bold' : 'text-emerald-700'}>
                       Due: ₹{(Number(c.outstandingBalance) || 0).toLocaleString('en-IN')}
                     </span>
@@ -522,7 +590,7 @@ export const CustomersModule: React.FC = () => {
                 <div className="bg-neutral-50 p-3 rounded-lg border border-neutral-200">
                   <div className="text-neutral-500 text-[10px]">Lifetime Sales</div>
                   <div className="font-mono font-bold text-sm text-neutral-900 mt-1">
-                    ₹{(activeCustomer.totalSales || custOrders.reduce((acc, curr) => acc + curr.totalAmount, 0)).toLocaleString('en-IN')}
+                    ₹{custTotalSalesAmount.toLocaleString('en-IN')}
                   </div>
                 </div>
 
@@ -537,7 +605,7 @@ export const CustomersModule: React.FC = () => {
                 <div className="bg-neutral-50 p-3 rounded-lg border border-neutral-200">
                   <div className="text-neutral-500 text-[10px]">Total Orders</div>
                   <div className="font-mono font-bold text-sm text-neutral-900 mt-1">
-                    {custOrders.length} Bookings
+                    {combinedRecentOrders.length} Bookings
                   </div>
                   <div className="text-[9px] text-neutral-400">{activeCustOrders.length} active</div>
                 </div>
@@ -594,23 +662,32 @@ export const CustomersModule: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100">
-                      {custOrders.map(o => (
+                      {combinedRecentOrders.map(o => (
                         <tr key={o.id} className="hover:bg-neutral-50/50">
-                          <td className="p-2 font-mono font-bold text-neutral-900">{o.orderNumber}</td>
-                          <td className="p-2 font-mono text-neutral-600 whitespace-nowrap">{o.orderDate || o.deliveryDate || '—'}</td>
-                          <td className="p-2 text-neutral-800 font-medium">{o.productName}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{o.quantityMT} MT</td>
-                          <td className="p-2 text-right font-mono tabular-nums font-bold">
+                          <td className="p-2 font-mono font-bold text-neutral-900 whitespace-nowrap">{o.orderNumber}</td>
+                          <td className="p-2 font-mono text-neutral-600 whitespace-nowrap">{o.orderDate || '—'}</td>
+                          <td className="p-2 text-neutral-800 font-medium">
+                            <div>{o.productName}</div>
+                            {o.sublabel && (
+                              <div className="text-[10px] text-neutral-400 font-mono">{o.sublabel}</div>
+                            )}
+                          </td>
+                          <td className="p-2 text-right font-mono tabular-nums whitespace-nowrap">{o.quantityText}</td>
+                          <td className="p-2 text-right font-mono tabular-nums font-bold whitespace-nowrap">
                             ₹{o.totalAmount.toLocaleString('en-IN')}
                           </td>
-                          <td className="p-2">
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-neutral-100 uppercase">
-                              {o.status}
+                          <td className="p-2 whitespace-nowrap">
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${
+                              o.isHistorical
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                : 'bg-neutral-100 text-neutral-700'
+                            }`}>
+                              {o.branch ? `${o.status} · ${o.branch}` : o.status}
                             </span>
                           </td>
                         </tr>
                       ))}
-                      {custOrders.length === 0 && (
+                      {combinedRecentOrders.length === 0 && (
                         <tr>
                           <td colSpan={6} className="p-6 text-center text-neutral-500">
                             <p className="text-xs">No orders found for this customer.</p>

@@ -242,6 +242,28 @@ export interface SalesOrder {
   remainingQuantityMT?: number;
 }
 
+export interface HistoricalSale {
+  id: string;
+  billNumber: string;
+  branch: 'Bhavnagar Sale' | 'Palej Sale';
+  customerId: string;
+  customerCode: string;
+  customerName: string;
+  sheetPartyName: string;
+  orderDate: string;
+  productName: string;
+  quantity: number;
+  unit: string;
+  bardanBags?: number;
+  baseAmount: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  totalAmount: number;
+  status: string;
+  createdAt?: string;
+}
+
 export type PurchaseOrderStatus =
   | 'Draft'
   | 'Approved'
