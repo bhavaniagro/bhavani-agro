@@ -1,54 +1,29 @@
 import { db } from "../config/firebase";
+import { createShardedRepository, extractYearMonth } from "./shardedStore";
 
-const qcInspectionsCollection = db.collection("qcInspections");
+const qcDoc = db.collection("erp_procurement").doc("qc_inspections");
+const monthsCol = qcDoc.collection("months");
+
+const store = createShardedRepository({
+    entity: "qcInspections",
+    syncModuleKey: "qcInspections",
+    parentDocRef: qcDoc,
+    subCollectionRef: monthsCol,
+    getBucketPrefix: (record) => extractYearMonth(record, ["inspectionDate", "createdAt"]),
+});
 
 export async function getAllQCInspections() {
-    const snapshot = await qcInspectionsCollection.get();
-    return snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    }));
+    return store.getAll();
 }
 
 export async function createQCInspection(data: Record<string, unknown>) {
-    const docRef = data.id
-        ? qcInspectionsCollection.doc(String(data.id))
-        : qcInspectionsCollection.doc();
-
-    const payload = {
-        ...data,
-        id: docRef.id,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-    };
-
-    await docRef.set(payload, { merge: true });
-    const createdDoc = await docRef.get();
-
-    return {
-        id: createdDoc.id,
-        ...createdDoc.data(),
-    };
+    return store.create(data);
 }
 
 export async function updateQCInspection(id: string, data: Record<string, unknown>) {
-    const docRef = qcInspectionsCollection.doc(id);
-    await docRef.set(
-        {
-            ...data,
-            updatedAt: new Date(),
-        },
-        { merge: true }
-    );
-    const updatedDoc = await docRef.get();
-
-    return {
-        id: updatedDoc.id,
-        ...updatedDoc.data(),
-    };
+    return store.update(id, data);
 }
 
 export async function deleteQCInspection(id: string) {
-    await qcInspectionsCollection.doc(id).delete();
-    return { success: true, id };
+    return store.remove(id);
 }

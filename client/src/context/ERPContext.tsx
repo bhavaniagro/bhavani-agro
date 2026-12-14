@@ -196,29 +196,6 @@ import {
 } from "../services/api/companyApi.service";
 import { ToastMessage } from '../components/common/Toast';
 
-import {
-  loadCollection,
-  saveCollection,
-  saveDocument,
-} from '../services/firestore/erpFirestore.service';
-
-
-import {
-  persistCustomer,
-  persistSalesOrder,
-  persistPurchaseOrder,
-  persistGRN,
-  persistQCInspection,
-  persistProductionOrder,
-  persistProductionBatch,
-  persistFinishedProduct,
-  persistRawMaterial,
-  persistDispatch,
-  persistInvoice,
-  persistPayment,
-  persistExpense,
-} from '../services/firestore/erpPersistence.service';
-
 export type ERPModule =
   | 'Dashboard'
   | 'CRM & Sales'
@@ -1016,8 +993,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setProductionOrders(prev => sortByLatest([newPO, ...prev]));
 
-    persistProductionOrder(newPO).catch((error) => {
-      console.error('Failed to save production order to Firebase:', error);
+    createProductionOrderInApi(newPO).catch((error) => {
+      console.error('Failed to save production order:', error);
     });
 
     setSalesOrders(prev => prev.map(o => o.id === so.id ? { ...o, status: 'In Production', productionOrderId: newPO.id } : o));
@@ -1261,9 +1238,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setProductionBatches(prev => sortByLatest([newBatch, ...prev]));
     createProductionBatchInApi(newBatch).catch(console.error);
-    persistProductionBatch(newBatch).catch((error) => {
-      console.error('Failed to save production batch to Firebase:', error);
-    });
 
     // Directly credit Finished Goods Stock
     const targetProd = products.find(p => p.id === po.productId || (p.productName && po.productName && p.productName.toLowerCase().trim() === po.productName.toLowerCase().trim()));
@@ -1274,7 +1248,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         currentStockMT: newQty
       } : p));
       updateProductFromApi(targetProd.id, { currentStockMT: newQty }).catch(console.error);
-      persistFinishedProduct({ ...targetProd, currentStockMT: newQty }).catch(console.error);
 
       // Find associated sales order (either explicitly linked or waiting for this product)
       const associatedSO = po.salesOrderId
@@ -1340,15 +1313,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setProductionBatches(prev => prev.map(b => b.id === batch.id ? { ...b, qcStatus: 'Approved' } : b));
         updateProductionBatchInApi(batch.id, { qcStatus: 'Approved' }).catch(console.error);
 
-        const updatedBatch = {
-          ...batch,
-          qcStatus: 'Approved' as const,
-        };
-
-        persistProductionBatch(updatedBatch).catch((error) => {
-          console.error('Failed to save approved production batch to Firebase:', error);
-        });
-
         // Add to finished goods stock
         const targetProd = products.find(p => p.id === batch.productId || (p.productName && batch.productName && p.productName.toLowerCase().trim() === batch.productName.toLowerCase().trim()));
         if (targetProd) {
@@ -1358,7 +1322,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             currentStockMT: newQty
           } : p));
           updateProductFromApi(targetProd.id, { currentStockMT: newQty }).catch(console.error);
-          persistFinishedProduct({ ...targetProd, currentStockMT: newQty }).catch(console.error);
         } else {
           setProducts(prev => prev.map(p => p.id === batch.productId ? {
             ...p,
@@ -1428,21 +1391,12 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setProductionBatches(prev => prev.map(b => b.id === batch.id ? { ...b, qcStatus: 'Approved' } : b));
     updateProductionBatchInApi(batch.id, { qcStatus: 'Approved' }).catch(console.error);
 
-    const updatedBatch = {
-      ...batch,
-      qcStatus: 'Approved' as const,
-    };
-    persistProductionBatch(updatedBatch).catch((error) => {
-      console.error('Failed to save approved production batch to Firebase:', error);
-    });
-
     // Add to finished goods stock
     const targetProd = products.find(p => p.id === batch.productId || (p.productName && batch.productName && p.productName.toLowerCase().trim() === batch.productName.toLowerCase().trim()));
     if (targetProd) {
       const newQty = Number((targetProd.currentStockMT + batch.quantityProducedMT).toFixed(2));
       setProducts(prev => prev.map(p => p.id === targetProd.id ? { ...p, currentStockMT: newQty } : p));
       updateProductFromApi(targetProd.id, { currentStockMT: newQty }).catch(console.error);
-      persistFinishedProduct({ ...targetProd, currentStockMT: newQty }).catch(console.error);
     } else {
       setProducts(prev => prev.map(p => p.id === batch.productId ? {
         ...p,
@@ -1485,9 +1439,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setDispatches(prev => sortByLatest([newDispatch, ...prev]));
     createDispatchInApi(newDispatch).catch(console.error);
-    persistDispatch(newDispatch).catch((error) => {
-      console.error('Failed to save dispatch to Firebase:', error);
-    });
     showToast(`Dispatch Challan ${dispNum} created successfully`, 'success');
     notifyChange();
 
@@ -1502,7 +1453,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } : p));
 
       updateProductFromApi(targetProduct.id, { currentStockMT: newStock }).catch(console.error);
-      persistFinishedProduct({ ...targetProduct, currentStockMT: newStock }).catch(console.error);
     }
 
     if (so) {
@@ -1647,9 +1597,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setInvoices(prev => sortByLatest([newInvoice, ...prev]));
     createSalesInvoiceInApi(newInvoice).catch(console.error);
-    persistInvoice(newInvoice).catch((error) => {
-      console.error('Failed to save invoice to Firebase:', error);
-    });
 
     setDispatches(prev => prev.map(d => d.id === dispatchId ? { ...d, invoiceId: newInvoice.id, invoiceNumber: invNum } : d));
     updateDispatchInApi(dispatchId, { invoiceId: newInvoice.id, invoiceNumber: invNum }).catch(console.error);
@@ -1717,9 +1664,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setPayments(prev => sortByLatest([newTx, ...prev]));
     createPaymentInApi(newTx).catch(console.error);
-    persistPayment(newTx).catch((error) => {
-      console.error('Failed to save payment to Firebase:', error);
-    });
 
     showToast(`Payment of ₹${amount.toLocaleString('en-IN')} recorded successfully`, 'success');
     notifyChange();
@@ -2424,15 +2368,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast("Product created successfully", "success");
       notifyChange();
     } catch (err) {
-      console.error("Failed to create product via API, saving to direct Firestore:", err);
-      try {
-        await persistFinishedProduct(newProd);
-      } catch (persistErr) {
-        console.error("Failed to persist product to Firestore fallback:", persistErr);
-      }
-      setProducts(prev => sortByLatest([newProd, ...prev]));
-      showToast("Product created successfully", "success");
-      notifyChange();
+      console.error("Failed to create product via API:", err);
+      showToast("Failed to create product", "error");
     }
   };
 
@@ -2443,17 +2380,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast("Product updated successfully", "success");
       notifyChange();
     } catch (err) {
-      console.error("Failed to update product via API, saving to direct Firestore:", err);
-      try {
-        const existing = products.find(p => p.id === id);
-        if (existing) {
-          await persistFinishedProduct({ ...existing, ...data });
-        }
-      } catch (persistErr) {
-        console.error("Failed to persist product update to Firestore fallback:", persistErr);
-      }
-      showToast("Product updated successfully", "success");
-      notifyChange();
+      console.error("Failed to update product via API:", err);
+      showToast("Failed to update product", "error");
     }
   };
 

@@ -1,54 +1,29 @@
 import { db } from "../config/firebase";
+import { createShardedRepository, extractYearMonth } from "./shardedStore";
 
-const dispatchesCollection = db.collection("dispatches");
+const dispatchesDoc = db.collection("erp_sales").doc("dispatches");
+const monthsCol = dispatchesDoc.collection("months");
+
+const store = createShardedRepository({
+    entity: "dispatches",
+    syncModuleKey: "dispatches",
+    parentDocRef: dispatchesDoc,
+    subCollectionRef: monthsCol,
+    getBucketPrefix: (record) => extractYearMonth(record, ["dispatchDate", "createdAt"]),
+});
 
 export async function getAllDispatches() {
-    const snapshot = await dispatchesCollection.get();
-    return snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    }));
+    return store.getAll();
 }
 
 export async function createDispatch(data: Record<string, unknown>) {
-    const docRef = data.id
-        ? dispatchesCollection.doc(String(data.id))
-        : dispatchesCollection.doc();
-
-    const payload = {
-        ...data,
-        id: docRef.id,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-    };
-
-    await docRef.set(payload, { merge: true });
-    const createdDoc = await docRef.get();
-
-    return {
-        id: createdDoc.id,
-        ...createdDoc.data(),
-    };
+    return store.create(data);
 }
 
 export async function updateDispatch(id: string, data: Record<string, unknown>) {
-    const docRef = dispatchesCollection.doc(id);
-    await docRef.set(
-        {
-            ...data,
-            updatedAt: new Date(),
-        },
-        { merge: true }
-    );
-    const updatedDoc = await docRef.get();
-
-    return {
-        id: updatedDoc.id,
-        ...updatedDoc.data(),
-    };
+    return store.update(id, data);
 }
 
 export async function deleteDispatch(id: string) {
-    await dispatchesCollection.doc(id).delete();
-    return { success: true, id };
+    return store.remove(id);
 }

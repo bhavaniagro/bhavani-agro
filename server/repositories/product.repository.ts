@@ -1,64 +1,30 @@
 import { db } from "../config/firebase";
+import { createShardedRepository } from "./shardedStore";
 
-const productsCollection = db.collection("products");
+const mastersDoc = db.collection("erp_core").doc("masters");
+const catalogsCol = mastersDoc.collection("catalogs");
+
+const store = createShardedRepository({
+    entity: "products",
+    syncModuleKey: "products",
+    parentDocRef: mastersDoc,
+    subCollectionRef: catalogsCol,
+    isSharedCatalog: true,
+    getBucketPrefix: () => "products",
+});
 
 export async function getAllProducts() {
-    const snapshot = await productsCollection.get();
-    return snapshot.docs.map((doc) => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            ...data,
-            currentStockMT: typeof data.currentStockMT === 'number' ? data.currentStockMT : (Number(data.currentStockMT) || 0),
-            reservedStockMT: typeof data.reservedStockMT === 'number' ? data.reservedStockMT : (Number(data.reservedStockMT) || 0),
-        };
-    });
+    return store.getAll();
 }
 
 export async function createProduct(data: Record<string, unknown>) {
-    const docRef = data.id
-        ? productsCollection.doc(String(data.id))
-        : productsCollection.doc();
-
-    const payload = {
-        ...data,
-        id: docRef.id,
-        currentStockMT: typeof data.currentStockMT === 'number' ? data.currentStockMT : (Number(data.currentStockMT) || 0),
-        reservedStockMT: typeof data.reservedStockMT === 'number' ? data.reservedStockMT : (Number(data.reservedStockMT) || 0),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-    };
-
-    await docRef.set(payload, { merge: true });
-    const createdDoc = await docRef.get();
-
-    return {
-        id: createdDoc.id,
-        ...createdDoc.data(),
-    };
+    return store.create(data);
 }
 
 export async function updateProduct(id: string, data: Record<string, unknown>) {
-    const productRef = productsCollection.doc(id);
-    const updateData: Record<string, unknown> = {
-        ...data,
-        updatedAt: new Date(),
-    };
-    if (data.currentStockMT !== undefined) {
-        updateData.currentStockMT = typeof data.currentStockMT === 'number' ? data.currentStockMT : (Number(data.currentStockMT) || 0);
-    }
-    if (data.reservedStockMT !== undefined) {
-        updateData.reservedStockMT = typeof data.reservedStockMT === 'number' ? data.reservedStockMT : (Number(data.reservedStockMT) || 0);
-    }
-    await productRef.set(updateData, { merge: true });
-    const updatedDoc = await productRef.get();
-
-    return {
-        id: updatedDoc.id,
-        ...updatedDoc.data(),
-    };
+    return store.update(id, data);
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-    await productsCollection.doc(id).delete();
+    await store.remove(id);
 }

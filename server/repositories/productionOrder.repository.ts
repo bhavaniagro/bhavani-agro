@@ -1,54 +1,29 @@
 import { db } from "../config/firebase";
+import { createShardedRepository, extractYearMonth } from "./shardedStore";
 
-const productionOrdersCollection = db.collection("productionOrders");
+const prodOrdersDoc = db.collection("erp_production").doc("orders");
+const monthsCol = prodOrdersDoc.collection("months");
+
+const store = createShardedRepository({
+    entity: "productionOrders",
+    syncModuleKey: "productionOrders",
+    parentDocRef: prodOrdersDoc,
+    subCollectionRef: monthsCol,
+    getBucketPrefix: (record) => extractYearMonth(record, ["plannedStartDate", "createdAt"]),
+});
 
 export async function getAllProductionOrders() {
-    const snapshot = await productionOrdersCollection.get();
-    return snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    }));
+    return store.getAll();
 }
 
 export async function createProductionOrder(data: Record<string, unknown>) {
-    const docRef = data.id
-        ? productionOrdersCollection.doc(String(data.id))
-        : productionOrdersCollection.doc();
-
-    const payload = {
-        ...data,
-        id: docRef.id,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-    };
-
-    await docRef.set(payload, { merge: true });
-    const createdDoc = await docRef.get();
-
-    return {
-        id: createdDoc.id,
-        ...createdDoc.data(),
-    };
+    return store.create(data);
 }
 
 export async function updateProductionOrder(id: string, data: Record<string, unknown>) {
-    const docRef = productionOrdersCollection.doc(id);
-    await docRef.set(
-        {
-            ...data,
-            updatedAt: new Date(),
-        },
-        { merge: true }
-    );
-    const updatedDoc = await docRef.get();
-
-    return {
-        id: updatedDoc.id,
-        ...updatedDoc.data(),
-    };
+    return store.update(id, data);
 }
 
 export async function deleteProductionOrder(id: string) {
-    await productionOrdersCollection.doc(id).delete();
-    return { success: true, id };
+    return store.remove(id);
 }
