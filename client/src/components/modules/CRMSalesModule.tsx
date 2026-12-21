@@ -398,9 +398,21 @@ export const CRMSalesModule: React.FC = () => {
     orderStatusFilter !== 'All' ||
     orderSortBy !== 'date-desc';
 
-  const totalInvoicedVal = invoices.reduce((sum, inv) => sum + (inv.totalInvoiceAmount || 0), 0);
-  const totalPaymentsVal = invoices.reduce((sum, inv) => sum + (inv.paidAmount || 0), 0);
-  const totalOutstandingVal = invoices.reduce((sum, inv) => sum + (inv.balanceAmount || 0), 0);
+  const historicalBilledVal = useMemo(
+    () => Math.round(historicalSales.reduce((sum, h) => sum + (Number(h.totalAmount) || 0), 0) * 100) / 100,
+    [historicalSales]
+  );
+  const totalInvoicedVal = Math.round(
+    (invoices.reduce((sum, inv) => sum + (Number(inv.totalInvoiceAmount) || 0), 0) + historicalBilledVal) * 100
+  ) / 100;
+  const totalPaymentsVal = Math.round(
+    (invoices.reduce((sum, inv) => sum + (Number(inv.paidAmount) || 0), 0) + historicalBilledVal) * 100
+  ) / 100;
+  const totalOutstandingVal = Math.round(
+    (invoices.length > 0
+      ? invoices.reduce((sum, inv) => sum + (Number(inv.balanceAmount) || 0), 0)
+      : customers.reduce((sum, c) => sum + (Number(c.outstandingBalance) || 0), 0)) * 100
+  ) / 100;
   const wonLeadsCount = leads.filter(l => l.status === 'Won').length;
   const leadConversionRate = leads.length > 0 ? ((wonLeadsCount / leads.length) * 100).toFixed(1) : '0';
 
@@ -967,19 +979,29 @@ export const CRMSalesModule: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-2xs">
               <div className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Total Billed Revenue</div>
-              <div className="text-xl font-bold font-mono text-blue-800 mt-1">₹{totalInvoicedVal.toLocaleString('en-IN')}</div>
-              <div className="text-[10px] text-neutral-400 mt-1">{invoices.length} Sales Invoices Generated</div>
+              <div className="text-xl font-bold font-mono text-blue-800 mt-1">
+                ₹{totalInvoicedVal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+              </div>
+              <div className="text-[10px] text-neutral-400 mt-1">
+                {invoices.length + historicalSales.length} Sales Bills ({historicalSales.length} Historical + {invoices.length} Live Invoices)
+              </div>
             </div>
 
             <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-2xs">
               <div className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">Collected Payments</div>
-              <div className="text-xl font-bold font-mono text-emerald-700 mt-1">₹{totalPaymentsVal.toLocaleString('en-IN')}</div>
-              <div className="text-[10px] text-neutral-400 mt-1">Payment Received</div>
+              <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
+                ₹{totalPaymentsVal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+              </div>
+              <div className="text-[10px] text-neutral-400 mt-1">
+                Settled &amp; Payment Received ({historicalSales.length} Historical Bills + {invoices.filter(i => (i.paidAmount || 0) > 0).length} Live)
+              </div>
             </div>
 
             <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-2xs">
               <div className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider">Outstanding Receivables Balance</div>
-              <div className="text-xl font-bold font-mono text-amber-700 mt-1">₹{totalOutstandingVal.toLocaleString('en-IN')}</div>
+              <div className="text-xl font-bold font-mono text-amber-700 mt-1">
+                ₹{totalOutstandingVal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+              </div>
               <div className="text-[10px] text-neutral-400 mt-1">Pending Receivables Balance</div>
             </div>
           </div>
