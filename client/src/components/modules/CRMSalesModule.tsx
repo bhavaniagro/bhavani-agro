@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -38,6 +38,7 @@ export const CRMSalesModule: React.FC = () => {
     setIsQuickAddOpen,
     setQuickAddType,
     salesOrders,
+    historicalSales,
     updateSalesOrder,
     invoices,
     customers,
@@ -172,6 +173,14 @@ export const CRMSalesModule: React.FC = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
 
+  // Sales Orders Summary filters & pagination
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderBranchFilter, setOrderBranchFilter] = useState<string>('All');
+  const [orderMonthFilter, setOrderMonthFilter] = useState<string>('All');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('All');
+  const [orderSortBy, setOrderSortBy] = useState<string>('date-desc');
+  const [visibleOrdersCount, setVisibleOrdersCount] = useState<number>(50);
+
   // Click outside to close filter popover
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -289,8 +298,106 @@ export const CRMSalesModule: React.FC = () => {
     .filter(l => l.status !== 'Lost')
     .reduce((acc, curr) => acc + (curr.estimatedValue || 0), 0);
 
-  // Sales Analytics Calculations (from actual persisted data)
-  const totalSalesOrdersVal = salesOrders.reduce((sum, so) => sum + (so.totalAmount || 0), 0);
+  // Sales Analytics Calculations (live Sales Orders + Historical Sales)
+  const combinedSalesOrders = useMemo(() => {
+    const liveRows = salesOrders.map(so => ({
+      kind: 'live' as const,
+      id: so.id,
+      orderNumber: so.orderNumber,
+      branch: 'Live Order',
+      customerName: so.customerName,
+      productName: so.productName,
+      orderDate: so.orderDate || so.deliveryDate || '',
+      totalAmount: Math.round((Number(so.totalAmount) || 0) * 100) / 100,
+      status: so.status,
+      liveOrder: so,
+      historicalSale: null,
+    }));
+
+    const histRows = historicalSales.map(h => ({
+      kind: 'historical' as const,
+      id: h.id,
+      orderNumber: h.billNumber,
+      branch: h.branch === 'Bhavnagar Sale' ? 'Bhavnagar' : h.branch === 'Palej Sale' ? 'Palej' : (h.branch || 'Historical'),
+      customerName: h.customerName,
+      productName: h.productName,
+      orderDate: h.orderDate || '',
+      totalAmount: Math.round((Number(h.totalAmount) || 0) * 100) / 100,
+      status: h.status || 'Dispatched',
+      liveOrder: null,
+      historicalSale: h,
+    }));
+
+    return [...liveRows, ...histRows];
+  }, [salesOrders, historicalSales]);
+
+  const availableOrderMonths = useMemo(() => {
+    const set = new Set<string>();
+    combinedSalesOrders.forEach(o => {
+      if (o.orderDate && o.orderDate.length >= 7) {
+        set.add(o.orderDate.slice(0, 7));
+      }
+    });
+    return Array.from(set).sort().reverse();
+  }, [combinedSalesOrders]);
+
+  const formatMonthLabel = (ym: string): string => {
+    const [y, m] = ym.split('-');
+    const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const idx = parseInt(m, 10) - 1;
+    return !isNaN(idx) && names[idx] ? `${names[idx]} ${y}` : ym;
+  };
+
+  const filteredCombinedOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return combinedSalesOrders
+      .filter(o => {
+        if (orderBranchFilter !== 'All' && o.branch !== orderBranchFilter) return false;
+        if (orderMonthFilter !== 'All' && !(o.orderDate || '').startsWith(orderMonthFilter)) return false;
+        if (orderStatusFilter === 'Pending') {
+          if (!['Pending', 'Confirmed', 'Production Required', 'Ready', 'Partially Dispatched', 'In Production'].includes(o.status)) {
+            return false;
+          }
+        } else if (orderStatusFilter === 'Completed') {
+          if (!['Dispatched', 'Completed'].includes(o.status)) {
+            return false;
+          }
+        }
+        if (q) {
+          const match =
+            (o.orderNumber || '').toLowerCase().includes(q) ||
+            (o.customerName || '').toLowerCase().includes(q) ||
+            (o.productName || '').toLowerCase().includes(q) ||
+            (o.branch || '').toLowerCase().includes(q);
+          if (!match) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (orderSortBy === 'amount-desc') return b.totalAmount - a.totalAmount;
+        if (orderSortBy === 'amount-asc') return a.totalAmount - b.totalAmount;
+        const tA = a.orderDate ? new Date(a.orderDate).getTime() : 0;
+        const tB = b.orderDate ? new Date(b.orderDate).getTime() : 0;
+        if (orderSortBy === 'date-asc') {
+          if (tA !== tB) return tA - tB;
+          return a.id.localeCompare(b.id);
+        }
+        if (tA !== tB) return tB - tA;
+        return b.id.localeCompare(a.id);
+      });
+  }, [combinedSalesOrders, orderSearch, orderBranchFilter, orderMonthFilter, orderStatusFilter, orderSortBy]);
+
+  const totalSalesOrdersVal = useMemo(
+    () => Math.round(filteredCombinedOrders.reduce((sum, so) => sum + (so.totalAmount || 0), 0) * 100) / 100,
+    [filteredCombinedOrders]
+  );
+  const isOrderFilterActive =
+    orderSearch.trim() !== '' ||
+    orderBranchFilter !== 'All' ||
+    orderMonthFilter !== 'All' ||
+    orderStatusFilter !== 'All' ||
+    orderSortBy !== 'date-desc';
+
   const totalInvoicedVal = invoices.reduce((sum, inv) => sum + (inv.totalInvoiceAmount || 0), 0);
   const totalPaymentsVal = invoices.reduce((sum, inv) => sum + (inv.paidAmount || 0), 0);
   const totalOutstandingVal = invoices.reduce((sum, inv) => sum + (inv.balanceAmount || 0), 0);
@@ -879,17 +986,121 @@ export const CRMSalesModule: React.FC = () => {
 
           <div className="bg-white border border-neutral-200 rounded-xl p-4 space-y-4 w-full">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-neutral-100 pb-2 gap-2">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
                 <h3 className="font-bold text-xs uppercase tracking-wider text-neutral-900">
                   Sales Orders Summary
                 </h3>
                 <span className="text-[11px] font-mono font-semibold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded border border-neutral-200">
-                  Booked Value: ₹{totalSalesOrdersVal.toLocaleString('en-IN')}
+                  Booked Value: ₹{totalSalesOrdersVal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                 </span>
               </div>
               <span className="text-[11px] font-mono text-neutral-500">
-                {salesOrders.length} Total Orders
+                {isOrderFilterActive
+                  ? `${filteredCombinedOrders.length} of ${combinedSalesOrders.length} Orders`
+                  : `${combinedSalesOrders.length} Total Orders`}
               </span>
+            </div>
+
+            {/* Filter Toolbar */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="relative flex-1 min-w-[180px]">
+                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2" />
+                <input
+                  type="text"
+                  placeholder="Search bill/order #, customer, product..."
+                  value={orderSearch}
+                  onChange={(e) => {
+                    setOrderSearch(e.target.value);
+                    setVisibleOrdersCount(50);
+                  }}
+                  className="text-xs pl-8 pr-7 py-1.5 bg-white border border-neutral-200 rounded-md w-full outline-none text-neutral-800 focus:border-neutral-400 transition-colors"
+                />
+                {orderSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setOrderSearch('')}
+                    className="absolute right-2 top-2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                    title="Clear search"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              <div className="w-36">
+                <CustomSelect
+                  value={orderBranchFilter}
+                  onChange={(val) => {
+                    setOrderBranchFilter(val);
+                    setVisibleOrdersCount(50);
+                  }}
+                  options={[
+                    { value: 'All', label: 'All Plants / Sources' },
+                    { value: 'Bhavnagar', label: 'Bhavnagar Sale' },
+                    { value: 'Palej', label: 'Palej Sale' },
+                    { value: 'Live Order', label: 'Live Orders' },
+                  ]}
+                />
+              </div>
+
+              <div className="w-32">
+                <CustomSelect
+                  value={orderMonthFilter}
+                  onChange={(val) => {
+                    setOrderMonthFilter(val);
+                    setVisibleOrdersCount(50);
+                  }}
+                  options={[
+                    { value: 'All', label: 'All Months' },
+                    ...availableOrderMonths.map(m => ({ value: m, label: formatMonthLabel(m) })),
+                  ]}
+                />
+              </div>
+
+              <div className="w-32">
+                <CustomSelect
+                  value={orderStatusFilter}
+                  onChange={(val) => {
+                    setOrderStatusFilter(val);
+                    setVisibleOrdersCount(50);
+                  }}
+                  options={[
+                    { value: 'All', label: 'All Status' },
+                    { value: 'Pending', label: 'Pending / Active' },
+                    { value: 'Completed', label: 'Completed' },
+                  ]}
+                />
+              </div>
+
+              <div className="w-36">
+                <CustomSelect
+                  value={orderSortBy}
+                  onChange={(val) => setOrderSortBy(val)}
+                  options={[
+                    { value: 'date-desc', label: 'Date: Newest First' },
+                    { value: 'date-asc', label: 'Date: Oldest First' },
+                    { value: 'amount-desc', label: 'Amount: High to Low' },
+                    { value: 'amount-asc', label: 'Amount: Low to High' },
+                  ]}
+                />
+              </div>
+
+              {isOrderFilterActive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderSearch('');
+                    setOrderBranchFilter('All');
+                    setOrderMonthFilter('All');
+                    setOrderStatusFilter('All');
+                    setOrderSortBy('date-desc');
+                    setVisibleOrdersCount(50);
+                  }}
+                  className="px-2.5 py-1.5 text-[11px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md cursor-pointer transition-colors"
+                >
+                  Reset
+                </button>
+              )}
             </div>
 
             {/* Order status metrics grid */}
@@ -897,34 +1108,34 @@ export const CRMSalesModule: React.FC = () => {
               <div className="p-2 bg-neutral-50 rounded border border-neutral-200">
                 <div className="text-[10px] text-neutral-500 font-medium">Recent (30 Days)</div>
                 <div className="font-bold font-mono text-neutral-900 mt-0.5">
-                  {salesOrders.filter(so => {
-                    if (!so.orderDate) return true;
+                  {filteredCombinedOrders.filter(so => {
+                    if (!so.orderDate) return false;
                     const orderTime = new Date(so.orderDate).getTime();
                     const thirtyDaysAgo = Date.now() - 30 * 86400000;
-                    return orderTime >= thirtyDaysAgo;
+                    return !isNaN(orderTime) && orderTime >= thirtyDaysAgo;
                   }).length}
                 </div>
               </div>
               <div className="p-2 bg-amber-50 rounded border border-amber-200 text-amber-900">
                 <div className="text-[10px] text-amber-700 font-medium">Pending / Unfulfilled</div>
                 <div className="font-bold font-mono text-amber-900 mt-0.5">
-                  {salesOrders.filter(so => ['Pending', 'Confirmed', 'Production Required', 'Ready'].includes(so.status)).length}
+                  {filteredCombinedOrders.filter(so => ['Pending', 'Confirmed', 'Production Required', 'Ready', 'Partially Dispatched', 'In Production'].includes(so.status)).length}
                 </div>
               </div>
               <div className="p-2 bg-emerald-50 rounded border border-emerald-200 text-emerald-900">
                 <div className="text-[10px] text-emerald-700 font-medium">Completed</div>
                 <div className="font-bold font-mono text-emerald-900 mt-0.5">
-                  {salesOrders.filter(so => ['Dispatched', 'Completed'].includes(so.status)).length}
+                  {filteredCombinedOrders.filter(so => ['Dispatched', 'Completed'].includes(so.status)).length}
                 </div>
               </div>
             </div>
 
             {/* Sales orders list table */}
             <div className="border border-neutral-200 rounded-lg overflow-hidden">
-              <div className="max-h-80 overflow-y-auto">
+              <div className="max-h-[460px] overflow-y-auto overflow-x-auto">
                 <table className="w-full text-xs text-left min-w-[850px]">
                     <thead>
-                      <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
+                      <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap sticky top-0 z-10">
                         <th className="p-2.5 sm:p-3">Order</th>
                         <th className="p-2.5 sm:p-3">Customer</th>
                         <th className="p-2.5 sm:p-3">Date</th>
@@ -936,7 +1147,71 @@ export const CRMSalesModule: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
-                      {salesOrders.slice(0, 15).map(so => {
+                      {filteredCombinedOrders.slice(0, visibleOrdersCount).map(item => {
+                        if (item.kind === 'historical' && item.historicalSale) {
+                          const h = item.historicalSale;
+                          const qty = Number(h.quantity) || 0;
+                          const unitLabel = h.unit === 'Mixed' ? '' : (h.unit || 'MT');
+                          const qtyText = unitLabel ? `${qty} ${unitLabel}` : `${qty}`;
+                          const zeroText = unitLabel ? `0 ${unitLabel}` : '0';
+                          const totalAmt = Math.round((Number(h.totalAmount) || 0) * 100) / 100;
+
+                          return (
+                            <tr key={h.id} className="hover:bg-neutral-50/50">
+                              <td className="p-2.5 sm:p-3">
+                                <div className="font-mono font-bold text-neutral-900">{h.billNumber}</div>
+                                <span className={`inline-block mt-0.5 text-[9px] font-semibold px-1.5 py-0.2 rounded uppercase ${
+                                  item.branch === 'Bhavnagar'
+                                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                    : 'bg-teal-50 text-teal-700 border border-teal-200'
+                                }`}>
+                                  {item.branch}
+                                </span>
+                              </td>
+                              <td className="p-2.5 sm:p-3">
+                                <div className="text-neutral-900 font-medium">{h.customerName}</div>
+                                <div className="text-[11px] text-neutral-500 truncate max-w-[240px]" title={h.productName}>
+                                  {h.productName}
+                                </div>
+                                {h.bardanBags && h.bardanBags > 0 ? (
+                                  <div className="text-[10px] text-emerald-700 font-medium">
+                                    + {h.bardanBags.toLocaleString('en-IN')} Bags Bardan
+                                  </div>
+                                ) : null}
+                              </td>
+                              <td className="p-2.5 sm:p-3 text-neutral-500 font-mono text-[11px]">{h.orderDate}</td>
+                              <td className="p-2.5 sm:p-3 text-right">
+                                <div className="font-mono font-bold text-neutral-900">
+                                  ₹{totalAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                </div>
+                                <div className="text-[10px] text-neutral-400 font-mono">{qtyText}</div>
+                              </td>
+                              <td className="p-2.5 sm:p-3 text-right">
+                                <div className="font-mono font-bold text-blue-800">{qtyText}</div>
+                                <div className="text-[10px] font-mono text-blue-600">
+                                  ₹{totalAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                </div>
+                              </td>
+                              <td className="p-2.5 sm:p-3 text-right">
+                                <div className="font-mono font-bold text-emerald-700">{zeroText}</div>
+                                <div className="text-[10px] font-semibold text-emerald-600">Fulfilled</div>
+                              </td>
+                              <td className="p-2.5 sm:p-3">
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded uppercase bg-blue-100 text-blue-800">
+                                  {h.status || 'Dispatched'}
+                                </span>
+                              </td>
+                              <td className="p-2.5 sm:p-3 text-center">
+                                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-flex items-center gap-1">
+                                  <Check className="w-3 h-3" />
+                                  <span>Dispatched</span>
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        }
+
+                        const so = item.liveOrder!;
                         const targetProd = products.find(p => p.id === so.productId || p.productName?.toLowerCase().trim() === (so.productName || '').toLowerCase().trim());
                         const physicalStock = targetProd ? Number(targetProd.currentStockMT) : 0;
                         const totalQty = Number(so.quantityMT) || 0;
@@ -1059,27 +1334,52 @@ export const CRMSalesModule: React.FC = () => {
                           </tr>
                         );
                       })}
-                      {salesOrders.length === 0 && (
+                      {filteredCombinedOrders.length === 0 && (
                         <tr>
                           <td colSpan={8} className="p-8 text-center text-neutral-500">
                             <p className="mb-2 text-xs">No Sales Orders found.</p>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setQuickAddType('Sales Order');
-                                setIsQuickAddOpen(true);
-                              }}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Create First Sales Order</span>
-                            </button>
+                            {!isOrderFilterActive && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setQuickAddType('Sales Order');
+                                  setIsQuickAddOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Create First Sales Order</span>
+                              </button>
+                            )}
                           </td>
                         </tr>
                       )}
                     </tbody>
                   </table>
                 </div>
+                {filteredCombinedOrders.length > visibleOrdersCount && (
+                  <div className="flex items-center justify-between px-3 py-2 bg-neutral-50 border-t border-neutral-200 text-xs">
+                    <span className="text-neutral-500 font-mono">
+                      Showing {visibleOrdersCount} of {filteredCombinedOrders.length} orders
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleOrdersCount(c => c + 50)}
+                        className="px-2.5 py-1 bg-white hover:bg-neutral-100 border border-neutral-200 rounded font-medium text-neutral-700 cursor-pointer"
+                      >
+                        Show +50 More
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVisibleOrdersCount(filteredCombinedOrders.length)}
+                        className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded font-medium cursor-pointer"
+                      >
+                        Show All ({filteredCombinedOrders.length})
+                      </button>
+                    </div>
+                  </div>
+                )}
             </div>
           </div>
         </div>
