@@ -134,9 +134,8 @@ export const DocumentsModule: React.FC = () => {
                 <button
                   key={t}
                   onClick={() => setTypeFilter(t)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                    typeFilter === t ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${typeFilter === t ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
                 >
                   {t}
                 </button>
@@ -275,7 +274,7 @@ export const DocumentsModule: React.FC = () => {
             className="bg-white rounded-xl shadow-2xl border border-neutral-200 w-full max-w-md p-5 text-xs my-auto"
           >
             <h3 className="text-sm font-bold text-neutral-900 mb-3">Upload Real Document File</h3>
-            
+
             {uploadError && (
               <div className="mb-3 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded text-xs">
                 {uploadError}
