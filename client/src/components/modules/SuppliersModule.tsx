@@ -260,26 +260,26 @@ export const SuppliersModule: React.FC = () => {
                 </div>
 
                 <div className="border border-neutral-200 rounded-lg overflow-hidden">
-                  <table className="w-full text-xs text-left">
+                  <table className="w-full text-xs text-center">
                     <thead>
                       <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                        <th className="p-2">PO</th>
-                        <th className="p-2">Material</th>
-                        <th className="p-2 text-right">Qty</th>
-                        <th className="p-2 text-right">Amount (₹)</th>
-                        <th className="p-2">Status</th>
+                        <th className="text-center p-2">PO</th>
+                        <th className="text-center p-2">Material</th>
+                        <th className="p-2 text-center">Qty</th>
+                        <th className="p-2 text-center">Amount (₹)</th>
+                        <th className="text-center p-2">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100">
                       {suppPOs.map(p => (
                         <tr key={p.id} className="hover:bg-neutral-50/50">
-                          <td className="p-2 font-mono font-bold text-neutral-900">{p.poNumber}</td>
-                          <td className="p-2 text-neutral-800 font-medium">{p.materialName}</td>
-                          <td className="p-2 text-right font-mono tabular-nums">{p.quantity} {p.unit}</td>
-                          <td className="p-2 text-right font-mono tabular-nums font-bold">
+                          <td className="text-center p-2 font-mono font-bold text-neutral-900">{p.poNumber}</td>
+                          <td className="text-center p-2 text-neutral-800 font-medium">{p.materialName}</td>
+                          <td className="p-2 text-center font-mono tabular-nums">{p.quantity} {p.unit}</td>
+                          <td className="p-2 text-center font-mono tabular-nums font-bold">
                             ₹{p.totalAmount.toLocaleString('en-IN')}
                           </td>
-                          <td className="p-2">
+                          <td className="text-center p-2">
                             <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-neutral-100 uppercase">
                               {p.status}
                             </span>

@@ -344,36 +344,36 @@ export const ProductionModule: React.FC = () => {
         <div className="space-y-4">
           <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left min-w-[850px]">
+              <table className="w-full text-xs text-center min-w-[850px]">
                 <thead>
                   <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                    <th className="p-3">Order &amp; Line</th>
-                    <th className="p-3">Product Name</th>
-                    <th className="p-3 text-right">Target Output</th>
-                    <th className="p-3">Supervisor</th>
-                    <th className="p-3">Priority</th>
-                    <th className="p-3">Material Check</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3 text-right">Production Action</th>
+                    <th className="text-center p-3">Order &amp; Line</th>
+                    <th className="text-center p-3">Product Name</th>
+                    <th className="p-3 text-center">Target Output</th>
+                    <th className="text-center p-3">Supervisor</th>
+                    <th className="text-center p-3">Priority</th>
+                    <th className="text-center p-3">Material Check</th>
+                    <th className="text-center p-3">Status</th>
+                    <th className="p-3 text-center">Production Action</th>
                     <th className="p-3 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
                   {filteredOrders.map(po => (
                     <tr key={po.id} className="hover:bg-neutral-50/70 transition-colors">
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         <div className="font-mono font-bold text-neutral-900">{po.productionOrderNumber}</div>
                         <div className="text-[11px] text-neutral-500 font-mono">{po.productionLine}</div>
                       </td>
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         <div className="font-semibold text-neutral-900">{po.productName}</div>
                         <div className="text-[10px] text-neutral-400 font-mono">Dates: {po.plannedStartDate} → {po.plannedEndDate}</div>
                       </td>
-                      <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-neutral-900">
+                      <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-neutral-900">
                         {po.targetQuantityMT} MT
                       </td>
-                      <td className="p-3 text-neutral-700">{po.supervisor}</td>
-                      <td className="p-3">
+                      <td className="text-center p-3 text-neutral-700">{po.supervisor}</td>
+                      <td className="text-center p-3">
                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${po.priority === 'Urgent' ? 'bg-rose-100 text-rose-800 font-bold' :
                             po.priority === 'High' ? 'bg-amber-100 text-amber-800' :
                               'bg-neutral-100 text-neutral-700'
@@ -381,7 +381,7 @@ export const ProductionModule: React.FC = () => {
                           {po.priority}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         {po.hasMaterialShortage ? (
                           <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                             Shortage Detected
@@ -392,7 +392,7 @@ export const ProductionModule: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${po.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
                             po.status === 'In Production' ? 'bg-amber-100 text-amber-800 animate-pulse' :
                               'bg-neutral-100 text-neutral-700'
@@ -400,11 +400,11 @@ export const ProductionModule: React.FC = () => {
                           {po.status}
                         </span>
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-center">
                         {po.status === 'Planned' || po.status === 'Material Ready' ? (
                           <button
                             onClick={() => startProductionOrder(po.id)}
-                            className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-[11px] font-semibold flex items-center gap-1 ml-auto cursor-pointer"
+                            className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-[11px] font-semibold flex items-center gap-1 mx-auto cursor-pointer"
                           >
                             <Play className="w-3 h-3 fill-current" />
                             <span>Issue &amp; Start</span>
@@ -412,7 +412,7 @@ export const ProductionModule: React.FC = () => {
                         ) : po.status === 'In Production' ? (
                           <button
                             onClick={() => handleOpenEntry(po)}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold flex items-center gap-1 ml-auto cursor-pointer shadow-2xs"
+                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold flex items-center gap-1 mx-auto cursor-pointer shadow-2xs"
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             <span>Log Entry</span>
@@ -569,45 +569,45 @@ export const ProductionModule: React.FC = () => {
       {activeTab === 'batches' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Batch Number</th>
-                  <th className="p-3">Product Name</th>
-                  <th className="p-3">Mfg Date</th>
-                  <th className="p-3 text-right">Produced Qty</th>
-                  <th className="p-3 text-right">Std vs Actual Cost</th>
-                  <th className="p-3">Storage Bay</th>
-                  <th className="p-3">Batch Status</th>
-                  <th className="p-3 text-right">Inventory Status</th>
+                  <th className="text-center p-3">Batch Number</th>
+                  <th className="text-center p-3">Product Name</th>
+                  <th className="text-center p-3">Mfg Date</th>
+                  <th className="p-3 text-center">Produced Qty</th>
+                  <th className="p-3 text-center">Std vs Actual Cost</th>
+                  <th className="text-center p-3">Storage Bay</th>
+                  <th className="text-center p-3">Batch Status</th>
+                  <th className="p-3 text-center">Inventory Status</th>
                   <th className="p-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {sortByLatest(productionBatches).map(b => (
                   <tr key={b.id} className="hover:bg-neutral-50/70 transition-colors">
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <span className="font-mono font-bold text-emerald-800">{b.batchNumber}</span>
                       <div className="text-[10px] text-neutral-400 font-mono">Ref: {b.productionOrderId}</div>
                     </td>
-                    <td className="p-3 font-medium text-neutral-900">{b.productName}</td>
-                    <td className="p-3 text-neutral-600">{b.productionDate}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-neutral-900">
+                    <td className="text-center p-3 font-medium text-neutral-900">{b.productName}</td>
+                    <td className="text-center p-3 text-neutral-600">{b.productionDate}</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-neutral-900">
                       {b.quantityProducedMT} MT
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums">
+                    <td className="p-3 text-center font-mono tabular-nums">
                       <div className="text-neutral-500">Std: ₹{b.standardCostPerMT}</div>
                       <div className="font-bold text-emerald-700">Act: ₹{b.actualCostPerMT}</div>
                     </td>
-                    <td className="p-3 text-neutral-700">{b.storageLocation}</td>
-                    <td className="p-3">
+                    <td className="text-center p-3 text-neutral-700">{b.storageLocation}</td>
+                    <td className="text-center p-3">
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded uppercase bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                         <span>In Stock</span>
                       </span>
                     </td>
-                    <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="p-3 text-center">
+                      <div className="flex items-center justify-center gap-1.5">
                         <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Released to FG</span>
                         <button
                           onClick={() => setPrintableDoc({ type: 'batch_cert', data: b })}

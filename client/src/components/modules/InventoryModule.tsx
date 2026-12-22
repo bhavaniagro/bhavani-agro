@@ -417,59 +417,59 @@ export const InventoryModule: React.FC = () => {
                 Total: {filteredProducts.length + filteredRawMineralItems.length + filteredPackagingItems.length} items
               </span>
             </div>
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50/50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Item / Product Name</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3 text-right">Physical Quantity</th>
-                  <th className="p-3 text-right">Unit Cost</th>
-                  <th className="p-3 text-right">Total Valuation (₹)</th>
-                  <th className="p-3">Location</th>
+                  <th className="text-center p-3">Item / Product Name</th>
+                  <th className="text-center p-3">Type</th>
+                  <th className="p-3 text-center">Physical Quantity</th>
+                  <th className="p-3 text-center">Unit Cost</th>
+                  <th className="p-3 text-center">Total Valuation (₹)</th>
+                  <th className="text-center p-3">Location</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {/* 1. Finished Goods */}
                 {filteredProducts.map(p => (
                   <tr key={`fg-${p.id}`} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-semibold text-neutral-900">{p.productName}</td>
-                    <td className="p-3 text-neutral-600">
+                    <td className="text-center p-3 font-semibold text-neutral-900">{p.productName}</td>
+                    <td className="text-center p-3 text-neutral-600">
                       <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-medium border border-blue-200">
                         Finished Goods
                       </span>
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-semibold">
+                    <td className="p-3 text-center font-mono tabular-nums font-semibold">
                       {p.currentStockMT} {p.unit || 'MT'}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums">
+                    <td className="p-3 text-center font-mono tabular-nums">
                       ₹{p.standardCostPerMT.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                       ₹{(p.currentStockMT * p.standardCostPerMT).toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-neutral-600">{p.storageLocation || 'Warehouse'}</td>
+                    <td className="text-center p-3 text-neutral-600">{p.storageLocation || 'Warehouse'}</td>
                   </tr>
                 ))}
 
                 {/* 2. Raw Materials */}
                 {filteredRawMineralItems.map(r => (
                   <tr key={`rm-${r.id}`} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-semibold text-neutral-900">{r.materialName}</td>
-                    <td className="p-3 text-neutral-600">
+                    <td className="text-center p-3 font-semibold text-neutral-900">{r.materialName}</td>
+                    <td className="text-center p-3 text-neutral-600">
                       <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium border border-amber-200">
                         Raw Material
                       </span>
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-semibold">
+                    <td className="p-3 text-center font-mono tabular-nums font-semibold">
                       {r.currentStock} {r.unit}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums">
+                    <td className="p-3 text-center font-mono tabular-nums">
                       ₹{r.averageCost.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                       ₹{(r.totalAmount || (r.currentStock * r.averageCost)).toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-neutral-600">{r.storageLocation || 'Raw Stores'}</td>
+                    <td className="text-center p-3 text-neutral-600">{r.storageLocation || 'Raw Stores'}</td>
                   </tr>
                 ))}
 
@@ -482,25 +482,25 @@ export const InventoryModule: React.FC = () => {
 
                   return (
                     <tr key={`pkg-${pkg.id}`} className="hover:bg-neutral-50/50">
-                      <td className="p-3 font-semibold text-neutral-900">
+                      <td className="text-center p-3 font-semibold text-neutral-900">
                         <div>{pkg.materialName}</div>
                         {pkg.sku && <div className="text-[10px] font-mono text-neutral-400">{pkg.sku}</div>}
                       </td>
-                      <td className="p-3 text-neutral-600">
+                      <td className="text-center p-3 text-neutral-600">
                         <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-medium border border-emerald-200">
                           Packaging Material
                         </span>
                       </td>
-                      <td className="p-3 text-right font-mono tabular-nums font-semibold text-emerald-900">
+                      <td className="p-3 text-center font-mono tabular-nums font-semibold text-emerald-900">
                         {pkg.currentStock.toLocaleString('en-IN')} {pkg.unit}
                       </td>
-                      <td className="p-3 text-right font-mono tabular-nums">
+                      <td className="p-3 text-center font-mono tabular-nums">
                         ₹{unitRate.toLocaleString('en-IN')}
                       </td>
-                      <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                      <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                         ₹{totalAmt.toLocaleString('en-IN')}
                       </td>
-                      <td className="p-3 text-neutral-600">{pkg.storageLocation || 'Packaging Shed'}</td>
+                      <td className="text-center p-3 text-neutral-600">{pkg.storageLocation || 'Packaging Shed'}</td>
                     </tr>
                   );
                 })}
@@ -521,33 +521,33 @@ export const InventoryModule: React.FC = () => {
       {/* RAW MATERIALS TAB */}
       {activeTab === 'raw' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Material Name &amp; SKU</th>
-                <th className="p-3">Storage Location</th>
-                <th className="p-3 text-right">Current Stock</th>
-                <th className="p-3 text-right">Average Cost</th>
-                <th className="p-3 text-right font-bold text-neutral-900">Valuation</th>
-                <th className="p-3">Status</th>
+                <th className="text-center p-3">Material Name &amp; SKU</th>
+                <th className="text-center p-3">Storage Location</th>
+                <th className="p-3 text-center">Current Stock</th>
+                <th className="p-3 text-center">Average Cost</th>
+                <th className="p-3 text-center font-bold text-neutral-900">Valuation</th>
+                <th className="text-center p-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {filteredRawMineralItems.map(r => (
                 <tr key={r.id} className="hover:bg-neutral-50/50">
-                  <td className="p-3">
+                  <td className="text-center p-3">
                     <div className="font-semibold text-neutral-900">{r.materialName}</div>
                     <div className="text-[10px] text-neutral-400 font-mono">{r.sku}</div>
                   </td>
-                  <td className="p-3 text-neutral-700">{r.storageLocation}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                  <td className="text-center p-3 text-neutral-700">{r.storageLocation}</td>
+                  <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                     {r.currentStock} {r.unit}
                   </td>
-                  <td className="p-3 text-right font-mono tabular-nums">₹{r.averageCost}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold">
+                  <td className="p-3 text-center font-mono tabular-nums">₹{r.averageCost}</td>
+                  <td className="p-3 text-center font-mono tabular-nums font-bold">
                     ₹{(r.totalAmount || (r.currentStock * r.averageCost)).toLocaleString('en-IN')}
                   </td>
-                  <td className="p-3">
+                  <td className="text-center p-3">
                     {r.currentStock <= r.reorderLevel ? (
                       <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">
                         Below Reorder
@@ -575,32 +575,32 @@ export const InventoryModule: React.FC = () => {
       {/* FINISHED GOODS TAB */}
       {activeTab === 'finished' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Finished Product</th>
-                <th className="p-3">Warehouse Bay</th>
-                <th className="p-3 text-right">Physical Stock</th>
-                <th className="p-3 text-right">Reserved</th>
-                <th className="p-3 text-right font-bold text-emerald-800">Available to Sell</th>
-                <th className="p-3 text-right font-bold text-neutral-900">Valuation</th>
+                <th className="text-center p-3">Finished Product</th>
+                <th className="text-center p-3">Warehouse Bay</th>
+                <th className="p-3 text-center">Physical Stock</th>
+                <th className="p-3 text-center">Reserved</th>
+                <th className="p-3 text-center font-bold text-emerald-800">Available to Sell</th>
+                <th className="p-3 text-center font-bold text-neutral-900">Valuation</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {filteredProducts.map(p => (
                 <tr key={p.id} className="hover:bg-neutral-50/50">
-                  <td className="p-3 font-semibold text-neutral-900">{p.productName}</td>
-                  <td className="p-3 text-neutral-700">{p.storageLocation}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                  <td className="text-center p-3 font-semibold text-neutral-900">{p.productName}</td>
+                  <td className="text-center p-3 text-neutral-700">{p.storageLocation}</td>
+                  <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                     {p.currentStockMT} {p.unit || 'MT'}
                   </td>
-                  <td className="p-3 text-right font-mono tabular-nums text-neutral-500">
+                  <td className="p-3 text-center font-mono tabular-nums text-neutral-500">
                     {p.reservedStockMT} {p.unit || 'MT'}
                   </td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-emerald-700">
+                  <td className="p-3 text-center font-mono tabular-nums font-bold text-emerald-700">
                     {(p.currentStockMT - p.reservedStockMT).toFixed(1)} {p.unit || 'MT'}
                   </td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold">
+                  <td className="p-3 text-center font-mono tabular-nums font-bold">
                     ₹{(p.currentStockMT * p.standardCostPerMT).toLocaleString('en-IN')}
                   </td>
                 </tr>
@@ -642,16 +642,16 @@ export const InventoryModule: React.FC = () => {
           </div>
 
           <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Packaging Material</th>
-                  <th className="p-3">Strength</th>
-                  <th className="p-3">Capacity</th>
-                  <th className="p-3 text-right">Current Stock</th>
-                  <th className="p-3 text-right font-bold text-neutral-900">Total Amount</th>
-                  <th className="p-3">Reorder Threshold</th>
-                  <th className="p-3 text-right">Actions</th>
+                  <th className="text-center p-3">Packaging Material</th>
+                  <th className="text-center p-3">Strength</th>
+                  <th className="text-center p-3">Capacity</th>
+                  <th className="p-3 text-center">Current Stock</th>
+                  <th className="p-3 text-center font-bold text-neutral-900">Total Amount</th>
+                  <th className="text-center p-3">Reorder Threshold</th>
+                  <th className="p-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -663,13 +663,13 @@ export const InventoryModule: React.FC = () => {
                   const capacityKg = p.packCapacityKg || (p.strength && !isNaN(Number(p.strength)) ? Number(p.strength) : 40);
                   return (
                     <tr key={p.id} className="hover:bg-neutral-50/50 transition-colors">
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         <div className="font-semibold text-neutral-900">{p.materialName}</div>
                         <div className="text-[10px] text-neutral-400 font-mono mt-0.5">
                           <span className="bg-neutral-100 px-1 rounded text-neutral-600">{p.sku}</span>
                         </div>
                       </td>
-                      <td className="p-3 text-neutral-700 font-medium">
+                      <td className="text-center p-3 text-neutral-700 font-medium">
                         {p.strength ? (
                           <span className="bg-neutral-100 px-2 py-0.5 rounded text-neutral-800 font-mono text-[11px]">
                             {p.strength}
@@ -678,7 +678,7 @@ export const InventoryModule: React.FC = () => {
                           <span className="text-neutral-400">—</span>
                         )}
                       </td>
-                      <td className="p-3 text-neutral-700 font-medium">
+                      <td className="text-center p-3 text-neutral-700 font-medium">
                         {capacityKg ? (
                           <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-mono text-[11px]">
                             {capacityKg} KG / {p.unit}
@@ -687,10 +687,10 @@ export const InventoryModule: React.FC = () => {
                           <span className="text-neutral-400">—</span>
                         )}
                       </td>
-                      <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                      <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                         {p.currentStock.toLocaleString('en-IN')} {p.unit}
                       </td>
-                      <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                      <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                         <div>₹{totalAmt.toLocaleString('en-IN')}</div>
                         {p.currentStock > 0 && totalAmt > 0 && (
                           <div className="text-[10px] text-neutral-400 font-normal">
@@ -698,7 +698,7 @@ export const InventoryModule: React.FC = () => {
                           </div>
                         )}
                       </td>
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         {p.currentStock <= p.minimumStock ? (
                           <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 inline-block font-mono">
                             ⚠️ Below Reorder (Min {p.minimumStock} {p.unit})
@@ -709,8 +709,8 @@ export const InventoryModule: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="p-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="p-3 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => handleOpenAddStock(p)}
                             className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 hover:border-emerald-400 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"

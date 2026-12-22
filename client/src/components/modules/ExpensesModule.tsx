@@ -142,44 +142,44 @@ export const ExpensesModule: React.FC = () => {
       {/* Expenses Table */}
       <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Voucher # &amp; Date</th>
-                <th className="p-3">Expense Category</th>
-                <th className="p-3">Vendor / Payee</th>
-                <th className="p-3">Description &amp; Purpose</th>
-                <th className="p-3">Paid From Account</th>
-                <th className="p-3 text-right font-bold text-neutral-900">Amount (₹)</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="text-center p-3">Voucher # &amp; Date</th>
+                <th className="text-center p-3">Expense Category</th>
+                <th className="text-center p-3">Vendor / Payee</th>
+                <th className="text-center p-3">Description &amp; Purpose</th>
+                <th className="text-center p-3">Paid From Account</th>
+                <th className="p-3 text-center font-bold text-neutral-900">Amount (₹)</th>
+                <th className="text-center p-3">Status</th>
+                <th className="p-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {filteredExpenses.map(exp => (
                 <tr key={exp.id} className="hover:bg-neutral-50/70 transition-colors">
-                  <td className="p-3">
+                  <td className="text-center p-3">
                     <div className="font-mono font-bold text-neutral-900">{exp.expenseNumber}</div>
                     <div className="text-[11px] text-neutral-400">{exp.date} · Ref: {exp.invoiceOrVoucherNo}</div>
                   </td>
-                  <td className="p-3">
+                  <td className="text-center p-3">
                     <span className="font-medium text-neutral-800 bg-neutral-100 px-2 py-0.5 rounded text-[11px]">
                       {exp.category}
                     </span>
                   </td>
-                  <td className="p-3 font-semibold text-neutral-900">{exp.vendorName}</td>
-                  <td className="p-3 text-neutral-600 max-w-xs">{exp.description}</td>
-                  <td className="p-3 text-neutral-700 font-mono text-[11px]">{exp.paidFromAccount}</td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-neutral-900">
+                  <td className="text-center p-3 font-semibold text-neutral-900">{exp.vendorName}</td>
+                  <td className="text-center p-3 text-neutral-600 max-w-xs">{exp.description}</td>
+                  <td className="text-center p-3 text-neutral-700 font-mono text-[11px]">{exp.paidFromAccount}</td>
+                  <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-neutral-900">
                     ₹{exp.amount.toLocaleString('en-IN')}
                   </td>
-                  <td className="p-3">
+                  <td className="text-center p-3">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase">
                       {exp.status}
                     </span>
                   </td>
-                  <td className="p-3 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className="p-3 text-center whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-1.5">
                       <button
                         onClick={() => setEditingExpense(exp)}
                         className="p-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer shadow-2xs"

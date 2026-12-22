@@ -234,43 +234,43 @@ export const FinanceAccountsModule: React.FC = () => {
       {activeTab === 'receivables' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Invoice &amp; Date</th>
-                  <th className="p-3">Customer Name</th>
-                  <th className="p-3">Product</th>
-                  <th className="p-3 text-right">Invoice Amount</th>
-                  <th className="p-3 text-right">Paid</th>
-                  <th className="p-3 text-right font-bold text-amber-800">Balance Due</th>
-                  <th className="p-3">Due Date &amp; Status</th>
-                  <th className="p-3 text-right">Actions</th>
+                  <th className="text-center p-3">Invoice &amp; Date</th>
+                  <th className="text-center p-3">Customer Name</th>
+                  <th className="text-center p-3">Product</th>
+                  <th className="p-3 text-center">Invoice Amount</th>
+                  <th className="p-3 text-center">Paid</th>
+                  <th className="p-3 text-center font-bold text-amber-800">Balance Due</th>
+                  <th className="text-center p-3">Due Date &amp; Status</th>
+                  <th className="p-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {filteredInvoices.map(inv => (
                   <tr key={inv.id} className="hover:bg-neutral-50/70 transition-colors">
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <div className="font-mono font-bold text-neutral-900">{inv.invoiceNumber}</div>
                       <div className="text-[11px] text-neutral-400 font-mono">{inv.invoiceDate}</div>
                     </td>
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <div className="font-semibold text-neutral-900">{inv.customerName}</div>
                       <div className="text-[10px] text-neutral-500 font-mono">GSTIN: {inv.gstin}</div>
                     </td>
-                    <td className="p-3 text-neutral-800 font-medium">
+                    <td className="text-center p-3 text-neutral-800 font-medium">
                       {inv.productName} ({inv.quantityMT} MT)
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                       ₹{inv.totalInvoiceAmount.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-emerald-700">
+                    <td className="p-3 text-center font-mono tabular-nums text-emerald-700">
                       ₹{inv.paidAmount.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-neutral-900">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-neutral-900">
                       ₹{inv.balanceAmount.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${inv.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
                         inv.paymentStatus === 'Overdue' ? 'bg-rose-100 text-rose-800' :
                           'bg-amber-100 text-amber-800'
@@ -279,7 +279,7 @@ export const FinanceAccountsModule: React.FC = () => {
                       </span>
                       <div className="text-[10px] text-neutral-400 font-mono mt-0.5">Due: {inv.dueDate}</div>
                     </td>
-                    <td className="p-3 text-right space-x-1 whitespace-nowrap">
+                    <td className="p-3 text-center space-x-1 whitespace-nowrap">
                       <button
                         onClick={() => setPrintableDoc({ type: 'invoice', data: inv })}
                         className="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-[11px] text-neutral-700 font-medium cursor-pointer"
@@ -353,30 +353,30 @@ export const FinanceAccountsModule: React.FC = () => {
       {/* TAB 2: PAYABLES */}
       {activeTab === 'payables' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Supplier Name</th>
-                <th className="p-3">Materials Supplied</th>
-                <th className="p-3">Credit Terms</th>
-                <th className="p-3 text-right">Lifetime Purchases</th>
-                <th className="p-3 text-right font-bold text-amber-800">Outstanding Payable</th>
-                <th className="p-3 text-right">Action</th>
+                <th className="text-center p-3">Supplier Name</th>
+                <th className="text-center p-3">Materials Supplied</th>
+                <th className="text-center p-3">Credit Terms</th>
+                <th className="p-3 text-center">Lifetime Purchases</th>
+                <th className="p-3 text-center font-bold text-amber-800">Outstanding Payable</th>
+                <th className="p-3 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {sortByLatest(suppliers).map(s => (
                 <tr key={s.id} className="hover:bg-neutral-50/50">
-                  <td className="p-3 font-semibold text-neutral-900">{s.supplierName}</td>
-                  <td className="p-3 text-neutral-600">{s.materialSupplied.join(', ')}</td>
-                  <td className="p-3 text-neutral-700">{s.creditPeriodDays} Days ({s.paymentTerms})</td>
-                  <td className="p-3 text-right font-mono tabular-nums">
+                  <td className="text-center p-3 font-semibold text-neutral-900">{s.supplierName}</td>
+                  <td className="text-center p-3 text-neutral-600">{s.materialSupplied.join(', ')}</td>
+                  <td className="text-center p-3 text-neutral-700">{s.creditPeriodDays} Days ({s.paymentTerms})</td>
+                  <td className="p-3 text-center font-mono tabular-nums">
                     ₹{s.totalPurchases.toLocaleString('en-IN')}
                   </td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-neutral-900">
+                  <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-neutral-900">
                     ₹{s.outstandingBalance.toLocaleString('en-IN')}
                   </td>
-                  <td className="p-3 text-right">
+                  <td className="p-3 text-center">
                     <button
                       onClick={() => alert(`Initiate RTGS payout of ₹${s.outstandingBalance.toLocaleString('en-IN')} to ${s.bankName} A/c ${s.accountNo}`)}
                       className="px-2.5 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-[11px] font-medium text-neutral-700 cursor-pointer"
@@ -401,33 +401,33 @@ export const FinanceAccountsModule: React.FC = () => {
       {/* TAB 3: PAYMENTS RECEIVED */}
       {activeTab === 'payments' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Txn Voucher #</th>
-                <th className="p-3">Party Name</th>
-                <th className="p-3">Invoice Reference</th>
-                <th className="p-3">Date</th>
-                <th className="p-3">Payment Mode &amp; UTR</th>
-                <th className="p-3 text-right font-bold">Amount (₹)</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="text-center p-3">Txn Voucher #</th>
+                <th className="text-center p-3">Party Name</th>
+                <th className="text-center p-3">Invoice Reference</th>
+                <th className="text-center p-3">Date</th>
+                <th className="text-center p-3">Payment Mode &amp; UTR</th>
+                <th className="p-3 text-center font-bold">Amount (₹)</th>
+                <th className="p-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {sortByLatest(payments).map(p => (
                 <tr key={p.id} className="hover:bg-neutral-50/50">
-                  <td className="p-3 font-mono font-bold text-neutral-900">{p.transactionNumber}</td>
-                  <td className="p-3 font-semibold text-neutral-900">{p.partyName}</td>
-                  <td className="p-3 font-mono text-neutral-600">{p.referenceInvoiceNumber}</td>
-                  <td className="p-3 text-neutral-600">{p.paymentDate}</td>
-                  <td className="p-3 font-mono text-neutral-700">
+                  <td className="text-center p-3 font-mono font-bold text-neutral-900">{p.transactionNumber}</td>
+                  <td className="text-center p-3 font-semibold text-neutral-900">{p.partyName}</td>
+                  <td className="text-center p-3 font-mono text-neutral-600">{p.referenceInvoiceNumber}</td>
+                  <td className="text-center p-3 text-neutral-600">{p.paymentDate}</td>
+                  <td className="text-center p-3 font-mono text-neutral-700">
                     {p.paymentMode} ({p.bankReference})
                   </td>
-                  <td className="p-3 text-right font-mono tabular-nums font-bold text-emerald-700 text-sm">
+                  <td className="p-3 text-center font-mono tabular-nums font-bold text-emerald-700 text-sm">
                     ₹{p.amount.toLocaleString('en-IN')}
                   </td>
-                  <td className="p-3 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className="p-3 text-center whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-1.5">
                       <button
                         onClick={() => setEditingPayment(p)}
                         className="p-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer shadow-2xs"

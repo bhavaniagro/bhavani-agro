@@ -74,15 +74,15 @@ export const CostingProfitabilityModule: React.FC = () => {
       {/* TAB 1: PRODUCT-WISE PROFIT MARGINS */}
       {activeTab === 'products' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Product Name</th>
-                <th className="p-3 text-right">Production Cost (₹/MT)</th>
-                <th className="p-3 text-right">Selling Price (₹/MT)</th>
-                <th className="p-3 text-right font-bold text-neutral-900">Gross Margin (₹/MT)</th>
-                <th className="p-3 text-right">Cost / 50kg Bag</th>
-                <th className="p-3 text-right font-bold text-emerald-800">Margin %</th>
+                <th className="text-center p-3">Product Name</th>
+                <th className="p-3 text-center">Production Cost (₹/MT)</th>
+                <th className="p-3 text-center">Selling Price (₹/MT)</th>
+                <th className="p-3 text-center font-bold text-neutral-900">Gross Margin (₹/MT)</th>
+                <th className="p-3 text-center">Cost / 50kg Bag</th>
+                <th className="p-3 text-center font-bold text-emerald-800">Margin %</th>
                 <th className="p-3 text-center">Profitability Tier</th>
               </tr>
             </thead>
@@ -94,23 +94,23 @@ export const CostingProfitabilityModule: React.FC = () => {
 
                 return (
                   <tr key={p.id} className="hover:bg-neutral-50/50">
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <div className="font-bold text-neutral-900">{p.productName}</div>
                       <div className="text-[10px] text-neutral-400 font-mono">{p.category} · HSN {p.hsnCode}</div>
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-600">
+                    <td className="p-3 text-center font-mono tabular-nums text-neutral-600">
                       ₹{p.standardCostPerMT.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-900 font-semibold">
+                    <td className="p-3 text-center font-mono tabular-nums text-neutral-900 font-semibold">
                       ₹{p.sellingPricePerMT.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-neutral-900">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-neutral-900">
                       ₹{marginPerMT.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-600">
+                    <td className="p-3 text-center font-mono tabular-nums text-neutral-600">
                       ₹{costPerBag} / Bag
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-sm text-emerald-700">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-sm text-emerald-700">
                       {marginPct}%
                     </td>
                     <td className="p-3 text-center">
@@ -198,14 +198,14 @@ export const CostingProfitabilityModule: React.FC = () => {
       {/* TAB 3: CUSTOMER-WISE PROFIT CONTRIBUTION */}
       {activeTab === 'customers' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Customer Firm Name</th>
-                <th className="p-3">Location &amp; Type</th>
-                <th className="p-3 text-right">Lifetime Sales (₹)</th>
-                <th className="p-3 text-right">Est. Gross Margin (28%)</th>
-                <th className="p-3 text-right font-bold text-neutral-900">Net Profit Contribution</th>
+                <th className="text-center p-3">Customer Firm Name</th>
+                <th className="text-center p-3">Location &amp; Type</th>
+                <th className="p-3 text-center">Lifetime Sales (₹)</th>
+                <th className="p-3 text-center">Est. Gross Margin (28%)</th>
+                <th className="p-3 text-center font-bold text-neutral-900">Net Profit Contribution</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -215,15 +215,15 @@ export const CostingProfitabilityModule: React.FC = () => {
 
                 return (
                   <tr key={c.id} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-semibold text-neutral-900">{c.customerName}</td>
-                    <td className="p-3 text-neutral-600">{c.state} · {c.customerType}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-semibold">
+                    <td className="text-center p-3 font-semibold text-neutral-900">{c.customerName}</td>
+                    <td className="text-center p-3 text-neutral-600">{c.state} · {c.customerType}</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-semibold">
                       ₹{c.totalSales.toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-emerald-700">
+                    <td className="p-3 text-center font-mono tabular-nums text-emerald-700">
                       ₹{Math.round(grossProfit).toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                       ₹{Math.round(netProfit).toLocaleString('en-IN')}
                     </td>
                   </tr>

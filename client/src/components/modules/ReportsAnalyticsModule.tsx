@@ -192,30 +192,30 @@ export const ReportsAnalyticsModule: React.FC = () => {
       <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           {activeReport === 'sales' && (
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Invoice</th>
-                  <th className="p-3">Customer</th>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Product</th>
-                  <th className="p-3 text-right">Qty (MT)</th>
-                  <th className="p-3 text-right">Taxable</th>
-                  <th className="p-3 text-right font-bold text-neutral-900">Total Invoice (₹)</th>
-                  <th className="p-3">Status</th>
+                  <th className="text-center p-3">Invoice</th>
+                  <th className="text-center p-3">Customer</th>
+                  <th className="text-center p-3">Date</th>
+                  <th className="text-center p-3">Product</th>
+                  <th className="p-3 text-center">Qty (MT)</th>
+                  <th className="p-3 text-center">Taxable</th>
+                  <th className="p-3 text-center font-bold text-neutral-900">Total Invoice (₹)</th>
+                  <th className="text-center p-3">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {sortByLatest(invoices).map(i => (
                   <tr key={i.id} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-mono font-bold text-neutral-900">{i.invoiceNumber}</td>
-                    <td className="p-3 font-semibold text-neutral-900">{i.customerName}</td>
-                    <td className="p-3 text-neutral-600">{i.invoiceDate}</td>
-                    <td className="p-3 text-neutral-800">{i.productName}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{i.quantityMT} MT</td>
-                    <td className="p-3 text-right font-mono tabular-nums">₹{i.taxableValue.toLocaleString('en-IN')}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">₹{i.totalInvoiceAmount.toLocaleString('en-IN')}</td>
-                    <td className="p-3">
+                    <td className="text-center p-3 font-mono font-bold text-neutral-900">{i.invoiceNumber}</td>
+                    <td className="text-center p-3 font-semibold text-neutral-900">{i.customerName}</td>
+                    <td className="text-center p-3 text-neutral-600">{i.invoiceDate}</td>
+                    <td className="text-center p-3 text-neutral-800">{i.productName}</td>
+                    <td className="p-3 text-center font-mono tabular-nums">{i.quantityMT} MT</td>
+                    <td className="p-3 text-center font-mono tabular-nums">₹{i.taxableValue.toLocaleString('en-IN')}</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">₹{i.totalInvoiceAmount.toLocaleString('en-IN')}</td>
+                    <td className="text-center p-3">
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${i.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                         }`}>
                         {i.paymentStatus}
@@ -235,30 +235,30 @@ export const ReportsAnalyticsModule: React.FC = () => {
           )}
 
           {activeReport === 'production' && (
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Batch</th>
-                  <th className="p-3">Product</th>
-                  <th className="p-3">Mfg Date</th>
-                  <th className="p-3 text-right">Qty (MT)</th>
-                  <th className="p-3 text-right">Std Cost</th>
-                  <th className="p-3 text-right">Actual Cost</th>
-                  <th className="p-3">Batch Status</th>
-                  <th className="p-3">Warehouse Bay</th>
+                  <th className="text-center p-3">Batch</th>
+                  <th className="text-center p-3">Product</th>
+                  <th className="text-center p-3">Mfg Date</th>
+                  <th className="p-3 text-center">Qty (MT)</th>
+                  <th className="p-3 text-center">Std Cost</th>
+                  <th className="p-3 text-center">Actual Cost</th>
+                  <th className="text-center p-3">Batch Status</th>
+                  <th className="text-center p-3">Warehouse Bay</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {sortByLatest(productionBatches).map(b => (
                   <tr key={b.id} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-mono font-bold text-emerald-800">{b.batchNumber}</td>
-                    <td className="p-3 font-semibold text-neutral-900">{b.productName}</td>
-                    <td className="p-3 text-neutral-600">{b.productionDate}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold">{b.quantityProducedMT} MT</td>
-                    <td className="p-3 text-right font-mono tabular-nums">₹{b.standardCostPerMT}</td>
-                    <td className="p-3 text-right font-mono tabular-nums text-emerald-700 font-bold">₹{b.actualCostPerMT}</td>
-                    <td className="p-3 font-medium text-emerald-700">In Stock</td>
-                    <td className="p-3 text-neutral-600">{b.storageLocation}</td>
+                    <td className="text-center p-3 font-mono font-bold text-emerald-800">{b.batchNumber}</td>
+                    <td className="text-center p-3 font-semibold text-neutral-900">{b.productName}</td>
+                    <td className="text-center p-3 text-neutral-600">{b.productionDate}</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-bold">{b.quantityProducedMT} MT</td>
+                    <td className="p-3 text-center font-mono tabular-nums">₹{b.standardCostPerMT}</td>
+                    <td className="p-3 text-center font-mono tabular-nums text-emerald-700 font-bold">₹{b.actualCostPerMT}</td>
+                    <td className="text-center p-3 font-medium text-emerald-700">In Stock</td>
+                    <td className="text-center p-3 text-neutral-600">{b.storageLocation}</td>
                   </tr>
                 ))}
                 {productionBatches.length === 0 && (
@@ -273,28 +273,28 @@ export const ReportsAnalyticsModule: React.FC = () => {
           )}
 
           {activeReport === 'inventory' && (
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Product Name</th>
-                  <th className="p-3">SKU</th>
-                  <th className="p-3 text-right">Physical Stock</th>
-                  <th className="p-3 text-right">Reserved</th>
-                  <th className="p-3 text-right font-bold text-emerald-800">Available to Sell</th>
-                  <th className="p-3 text-right font-bold">Total Valuation</th>
+                  <th className="text-center p-3">Product Name</th>
+                  <th className="text-center p-3">SKU</th>
+                  <th className="p-3 text-center">Physical Stock</th>
+                  <th className="p-3 text-center">Reserved</th>
+                  <th className="p-3 text-center font-bold text-emerald-800">Available to Sell</th>
+                  <th className="p-3 text-center font-bold">Total Valuation</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {sortByLatest(products).map(p => (
                   <tr key={p.id} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-semibold text-neutral-900">{p.productName}</td>
-                    <td className="p-3 font-mono text-neutral-600">{p.sku}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">{p.currentStockMT} {p.unit || 'MT'}</td>
-                    <td className="p-3 text-right font-mono tabular-nums text-neutral-500">{p.reservedStockMT} {p.unit || 'MT'}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-emerald-700">
+                    <td className="text-center p-3 font-semibold text-neutral-900">{p.productName}</td>
+                    <td className="text-center p-3 font-mono text-neutral-600">{p.sku}</td>
+                    <td className="p-3 text-center font-mono tabular-nums">{p.currentStockMT} {p.unit || 'MT'}</td>
+                    <td className="p-3 text-center font-mono tabular-nums text-neutral-500">{p.reservedStockMT} {p.unit || 'MT'}</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-emerald-700">
                       {(p.currentStockMT - p.reservedStockMT).toFixed(1)} {p.unit || 'MT'}
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold">
+                    <td className="p-3 text-center font-mono tabular-nums font-bold">
                       ₹{(p.currentStockMT * p.standardCostPerMT).toLocaleString('en-IN')}
                     </td>
                   </tr>
@@ -311,26 +311,26 @@ export const ReportsAnalyticsModule: React.FC = () => {
           )}
 
           {activeReport === 'finance' && (
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Voucher</th>
-                  <th className="p-3">Category</th>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Vendor / Payee</th>
-                  <th className="p-3">Description</th>
-                  <th className="p-3 text-right font-bold">Amount (₹)</th>
+                  <th className="text-center p-3">Voucher</th>
+                  <th className="text-center p-3">Category</th>
+                  <th className="text-center p-3">Date</th>
+                  <th className="text-center p-3">Vendor / Payee</th>
+                  <th className="text-center p-3">Description</th>
+                  <th className="p-3 text-center font-bold">Amount (₹)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {sortByLatest(expenses).map(e => (
                   <tr key={e.id} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-mono font-bold text-neutral-900">{e.expenseNumber}</td>
-                    <td className="p-3 font-medium text-neutral-800">{e.category}</td>
-                    <td className="p-3 text-neutral-600">{e.date}</td>
-                    <td className="p-3 text-neutral-900">{e.vendorName}</td>
-                    <td className="p-3 text-neutral-600 max-w-xs">{e.description}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                    <td className="text-center p-3 font-mono font-bold text-neutral-900">{e.expenseNumber}</td>
+                    <td className="text-center p-3 font-medium text-neutral-800">{e.category}</td>
+                    <td className="text-center p-3 text-neutral-600">{e.date}</td>
+                    <td className="text-center p-3 text-neutral-900">{e.vendorName}</td>
+                    <td className="text-center p-3 text-neutral-600 max-w-xs">{e.description}</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                       ₹{e.amount.toLocaleString('en-IN')}
                     </td>
                   </tr>
@@ -347,28 +347,28 @@ export const ReportsAnalyticsModule: React.FC = () => {
           )}
 
           {activeReport === 'dispatch' && (
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-center">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3">Challan</th>
-                  <th className="p-3">Customer</th>
-                  <th className="p-3">Product &amp; Batch</th>
-                  <th className="p-3 text-right">Quantity (MT)</th>
-                  <th className="p-3">Vehicle</th>
-                  <th className="p-3">E-Way Bill</th>
-                  <th className="p-3">Status</th>
+                  <th className="text-center p-3">Challan</th>
+                  <th className="text-center p-3">Customer</th>
+                  <th className="text-center p-3">Product &amp; Batch</th>
+                  <th className="p-3 text-center">Quantity (MT)</th>
+                  <th className="text-center p-3">Vehicle</th>
+                  <th className="text-center p-3">E-Way Bill</th>
+                  <th className="text-center p-3">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {sortByLatest(dispatches).map(d => (
                   <tr key={d.id} className="hover:bg-neutral-50/50">
-                    <td className="p-3 font-mono font-bold text-neutral-900">{d.dispatchNumber}</td>
-                    <td className="p-3 font-semibold text-neutral-900">{d.customerName}</td>
-                    <td className="p-3 text-neutral-800">{d.productName} ({d.batchNumber})</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold">{d.quantityMT} MT</td>
-                    <td className="p-3 font-mono text-emerald-800 font-bold">{d.vehicleNumber}</td>
-                    <td className="p-3 font-mono text-neutral-600">{d.eWayBillNumber}</td>
-                    <td className="p-3">
+                    <td className="text-center p-3 font-mono font-bold text-neutral-900">{d.dispatchNumber}</td>
+                    <td className="text-center p-3 font-semibold text-neutral-900">{d.customerName}</td>
+                    <td className="text-center p-3 text-neutral-800">{d.productName} ({d.batchNumber})</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-bold">{d.quantityMT} MT</td>
+                    <td className="text-center p-3 font-mono text-emerald-800 font-bold">{d.vehicleNumber}</td>
+                    <td className="text-center p-3 font-mono text-neutral-600">{d.eWayBillNumber}</td>
+                    <td className="text-center p-3">
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase">
                         {d.status}
                       </span>
