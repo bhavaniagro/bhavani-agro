@@ -13,6 +13,7 @@ import { ToastContainer } from './components/common/Toast';
 // Modules
 import { DashboardModule } from './components/modules/DashboardModule';
 import { CRMSalesModule } from './components/modules/CRMSalesModule';
+import { SalesAnalyticsModule } from './components/modules/SalesAnalyticsModule';
 import { PurchaseModule } from './components/modules/PurchaseModule';
 import { RawMaterialModule } from './components/modules/RawMaterialModule';
 import { ProductionModule } from './components/modules/ProductionModule';
@@ -56,6 +57,7 @@ const MainContent: React.FC = () => {
               <Route path="/" element={<DashboardModule />} />
               <Route path="/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/sales" element={<CRMSalesModule />} />
+              <Route path="/sales-analytics" element={<SalesAnalyticsModule />} />
               <Route path="/crm-sales" element={<Navigate to="/sales" replace />} />
               <Route path="/purchase" element={<PurchaseModule />} />
               <Route path="/raw-material" element={<RawMaterialModule />} />

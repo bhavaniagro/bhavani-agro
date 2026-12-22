@@ -525,8 +525,8 @@ export const QuickAddModal: React.FC = () => {
         resetFormState();
         setIsQuickAddOpen(false);
 
-        setActiveModule('CRM & Sales');
-        navigate('/sales?tab=analytics');
+        setActiveModule('Sales Analytics');
+        navigate('/sales-analytics');
         return;
       } else if (currentType === 'Purchase Order') {
         const supp = suppliers.find(s => s.id === poSupplier);

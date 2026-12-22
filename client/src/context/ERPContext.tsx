@@ -199,6 +199,7 @@ import { ToastMessage } from '../components/common/Toast';
 export type ERPModule =
   | 'Dashboard'
   | 'CRM & Sales'
+  | 'Sales Analytics'
   | 'Purchase'
   | 'Raw Material'
   | 'Production'
@@ -1093,7 +1094,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }, ...prev]);
       }
 
-      setActiveModule('CRM & Sales');
+      setActiveModule('Sales Analytics');
       return savedOrder;
     } catch (err) {
       console.error("Failed to save sales order to API:", err);
@@ -1290,7 +1291,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       module: 'CRM & Sales',
       read: false
     }, ...prev]));
-    setActiveModule('CRM & Sales');
+    setActiveModule('Sales Analytics');
     notifyChange();
   };
 
