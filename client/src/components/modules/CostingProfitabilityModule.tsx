@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  TrendingUp, 
-  DollarSign, 
-  BarChart3, 
-  Layers, 
-  PieChart, 
+import {
+  TrendingUp,
+  DollarSign,
+  BarChart3,
+  Layers,
+  PieChart,
   ArrowUpRight,
   Sparkles,
   Download
@@ -30,25 +30,22 @@ export const CostingProfitabilityModule: React.FC = () => {
             <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-lg">
               <button
                 onClick={() => setActiveTab('products')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  activeTab === 'products' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${activeTab === 'products' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
               >
                 Product-Wise Margins &amp; ROI
               </button>
               <button
                 onClick={() => setActiveTab('costing_breakdown')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  activeTab === 'costing_breakdown' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${activeTab === 'costing_breakdown' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
               >
                 Standard vs Actual Cost per MT / Bag
               </button>
               <button
                 onClick={() => setActiveTab('customers')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  activeTab === 'customers' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                }`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${activeTab === 'customers' ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
               >
                 Customer-Wise Profit Contribution
               </button>
@@ -114,11 +111,10 @@ export const CostingProfitabilityModule: React.FC = () => {
                       {marginPct}%
                     </td>
                     <td className="p-3 text-center">
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
-                        Number(marginPct) > 30 ? 'bg-emerald-100 text-emerald-800' :
-                        Number(marginPct) > 20 ? 'bg-blue-100 text-blue-800' :
-                        'bg-neutral-100 text-neutral-700'
-                      }`}>
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${Number(marginPct) > 30 ? 'bg-emerald-100 text-emerald-800' :
+                          Number(marginPct) > 20 ? 'bg-blue-100 text-blue-800' :
+                            'bg-neutral-100 text-neutral-700'
+                        }`}>
                         {Number(marginPct) > 30 ? 'High Margin' : 'Standard Commercial'}
                       </span>
                     </td>

@@ -242,8 +242,8 @@ export const CRMSalesModule: React.FC = () => {
                   id="product-lead-filter-btn"
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
                   className={`px-3 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer ${isFilterActive
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
-                      : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300'
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
+                    : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300'
                     }`}
                   title="Filter leads by product"
                 >
@@ -411,8 +411,8 @@ export const CRMSalesModule: React.FC = () => {
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, st)}
                 className={`border rounded-xl p-3 flex flex-col w-64 min-w-[250px] shrink-0 transition-all ${dragOverStage === st
-                    ? 'bg-neutral-200/90 border-neutral-400 ring-2 ring-neutral-400/40 shadow-xs'
-                    : 'bg-neutral-100/70 border-neutral-200'
+                  ? 'bg-neutral-200/90 border-neutral-400 ring-2 ring-neutral-400/40 shadow-xs'
+                  : 'bg-neutral-100/70 border-neutral-200'
                   }`}
               >
                 <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
@@ -561,174 +561,174 @@ export const CRMSalesModule: React.FC = () => {
 
           <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
-                <table className="w-full text-xs text-center min-w-[800px]">
-                  <thead>
-                    <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                      <th className="p-3 text-center">Company &amp; Contact</th>
-                      <th className="p-3 text-center">Address / Location</th>
-                      <th className="p-3 text-center">Product Required</th>
-                      <th className="p-3 text-center">Qty (MT)</th>
-                      <th className="p-3 text-center">Est. Value (₹)</th>
-                      <th className="p-3 text-center">Follow-up</th>
-                      <th className="p-3 text-center">Stage</th>
-                      <th className="p-3 text-center">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
-                    {filteredLeads.map((l) => (
-                      <tr key={l.id} className="hover:bg-neutral-50/70 transition-colors">
-                        <td className="p-3 text-center">
-                          <div className="font-bold text-neutral-900">{l.company}</div>
-                          <div className="text-[11px] text-neutral-500">
-                            {l.contactPerson || l.leadName} · {l.mobile}
+              <table className="w-full text-xs text-center min-w-[800px]">
+                <thead>
+                  <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
+                    <th className="p-3 text-center">Company &amp; Contact</th>
+                    <th className="p-3 text-center">Address / Location</th>
+                    <th className="p-3 text-center">Product Required</th>
+                    <th className="p-3 text-center">Qty (MT)</th>
+                    <th className="p-3 text-center">Est. Value (₹)</th>
+                    <th className="p-3 text-center">Follow-up</th>
+                    <th className="p-3 text-center">Stage</th>
+                    <th className="p-3 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
+                  {filteredLeads.map((l) => (
+                    <tr key={l.id} className="hover:bg-neutral-50/70 transition-colors">
+                      <td className="p-3 text-center">
+                        <div className="font-bold text-neutral-900">{l.company}</div>
+                        <div className="text-[11px] text-neutral-500">
+                          {l.contactPerson || l.leadName} · {l.mobile}
+                        </div>
+                        {l.email && (
+                          <div className="text-[10px] text-neutral-400 font-mono">
+                            {l.email}
                           </div>
-                          {l.email && (
-                            <div className="text-[10px] text-neutral-400 font-mono">
-                              {l.email}
-                            </div>
-                          )}
-                        </td>
-                        <td className="p-3 text-center text-neutral-700 max-w-[160px] truncate" title={l.address || l.location}>
-                          {l.address || l.location || '-'}
-                        </td>
-                        <td className="p-3 text-center font-medium text-neutral-900">{l.productInterested}</td>
-                        <td className="p-3 text-center font-mono tabular-nums">{l.expectedQuantityMT} MT</td>
-                        <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
-                          ₹{l.estimatedValue.toLocaleString('en-IN')}
-                        </td>
-                        <td className="p-3 text-center text-neutral-600 text-[11px]">
-                          {l.followUpDate ? (
-                            <div className="font-mono">
-                              <div>{l.followUpDate}</div>
-                              {l.followUpTime && (
-                                <div className="text-[10px] text-neutral-400">@ {l.followUpTime}</div>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-neutral-400">-</span>
-                          )}
-                        </td>
-                        <td className="p-3 text-center">
-                          <div className="flex flex-col gap-1 items-center">
-                            <CustomSelect
-                              value={l.status}
-                              onChange={(val) => handleStageChangeRequest(l, val as LeadStage)}
-                              className="w-32"
-                              buttonClassName={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${l.status === 'Won'
-                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                  : l.status === 'Negotiation'
-                                    ? 'bg-blue-100 text-blue-800 border-blue-300'
-                                    : l.status === 'Lost'
-                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                      : 'bg-amber-100 text-amber-800 border-amber-300'
-                                }`}
-                              menuClassName="w-36"
-                              options={stages}
-                            />
-                            {l.status === 'Lost' && (
-                              <div className="flex items-center gap-1 mt-0.5">
-                                <span
-                                  className="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200 max-w-[140px] truncate"
-                                  title={l.lostReason || 'No reason recorded'}
-                                >
-                                  {l.lostReason || 'Reason not recorded'}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setLeadForLostReason(l)}
-                                  className="text-[9px] text-rose-600 hover:text-rose-800 underline cursor-pointer"
-                                  title="Edit lost reason"
-                                >
-                                  Edit
-                                </button>
-                              </div>
+                        )}
+                      </td>
+                      <td className="p-3 text-center text-neutral-700 max-w-[160px] truncate" title={l.address || l.location}>
+                        {l.address || l.location || '-'}
+                      </td>
+                      <td className="p-3 text-center font-medium text-neutral-900">{l.productInterested}</td>
+                      <td className="p-3 text-center font-mono tabular-nums">{l.expectedQuantityMT} MT</td>
+                      <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
+                        ₹{l.estimatedValue.toLocaleString('en-IN')}
+                      </td>
+                      <td className="p-3 text-center text-neutral-600 text-[11px]">
+                        {l.followUpDate ? (
+                          <div className="font-mono">
+                            <div>{l.followUpDate}</div>
+                            {l.followUpTime && (
+                              <div className="text-[10px] text-neutral-400">@ {l.followUpTime}</div>
                             )}
                           </div>
-                        </td>
-                        <td className="p-3 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              onClick={() => setEditingLead(l)}
-                              className="p-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer shadow-2xs"
-                              title="Edit Lead Details"
-                            >
-                              <Edit className="w-3.5 h-3.5 text-neutral-600" />
-                            </button>
-                            {!isLeadAlreadyCustomer(l) && l.status !== 'Won' && (
-                              <button
-                                onClick={() => convertLeadToCustomer(l.id)}
-                                className="px-2 py-1 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 rounded text-[11px] font-medium text-emerald-800 cursor-pointer"
-                                title="Convert to Customer Master"
+                        ) : (
+                          <span className="text-neutral-400">-</span>
+                        )}
+                      </td>
+                      <td className="p-3 text-center">
+                        <div className="flex flex-col gap-1 items-center">
+                          <CustomSelect
+                            value={l.status}
+                            onChange={(val) => handleStageChangeRequest(l, val as LeadStage)}
+                            className="w-32"
+                            buttonClassName={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${l.status === 'Won'
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : l.status === 'Negotiation'
+                                ? 'bg-blue-100 text-blue-800 border-blue-300'
+                                : l.status === 'Lost'
+                                  ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                  : 'bg-amber-100 text-amber-800 border-amber-300'
+                              }`}
+                            menuClassName="w-36"
+                            options={stages}
+                          />
+                          {l.status === 'Lost' && (
+                            <div className="flex items-center gap-1 mt-0.5">
+                              <span
+                                className="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200 max-w-[140px] truncate"
+                                title={l.lostReason || 'No reason recorded'}
                               >
-                                Convert
-                              </button>
-                            )}
-                            {isLeadAlreadyCustomer(l) && (
-                              <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded text-[10px] font-semibold flex items-center gap-1">
-                                <Check className="w-3 h-3 text-emerald-600" />
-                                <span>Customer</span>
+                                {l.lostReason || 'Reason not recorded'}
                               </span>
-                            )}
-                            {l.status !== 'Lost' && (
-                              <button
-                                onClick={() => setLeadForLostReason(l)}
-                                className="px-2 py-1 bg-neutral-50 border border-neutral-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 rounded text-[11px] font-medium text-neutral-600 cursor-pointer transition-colors"
-                                title="Move to Lost"
-                              >
-                                Mark Lost
-                              </button>
-                            )}
-                            <button
-                              onClick={() => setDeletingLeadId(l.id)}
-                              className="p-1 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded text-rose-700 cursor-pointer shadow-2xs"
-                              title="Delete Lead"
-                            >
-                              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredLeads.length === 0 && (
-                      <tr>
-                        <td colSpan={8} className="p-8 text-center text-neutral-500">
-                          <p className="mb-2 text-xs">
-                            {selectedProduct !== 'All' || searchTerm || isFilterActive
-                              ? 'No leads matching the selected filter criteria.'
-                              : 'No leads found.'}
-                          </p>
-                          <div className="flex items-center justify-center gap-2">
-                            {(isFilterActive || searchTerm) && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelectedProduct('All');
-                                  setStageFilter('All');
-                                  setSearchTerm('');
-                                }}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 bg-neutral-800 hover:bg-neutral-900 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                                onClick={() => setLeadForLostReason(l)}
+                                className="text-[9px] text-rose-600 hover:text-rose-800 underline cursor-pointer"
+                                title="Edit lost reason"
                               >
-                                <X className="w-3.5 h-3.5" />
-                                <span>Clear Filters</span>
+                                Edit
                               </button>
-                            )}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            onClick={() => setEditingLead(l)}
+                            className="p-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer shadow-2xs"
+                            title="Edit Lead Details"
+                          >
+                            <Edit className="w-3.5 h-3.5 text-neutral-600" />
+                          </button>
+                          {!isLeadAlreadyCustomer(l) && l.status !== 'Won' && (
+                            <button
+                              onClick={() => convertLeadToCustomer(l.id)}
+                              className="px-2 py-1 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 rounded text-[11px] font-medium text-emerald-800 cursor-pointer"
+                              title="Convert to Customer Master"
+                            >
+                              Convert
+                            </button>
+                          )}
+                          {isLeadAlreadyCustomer(l) && (
+                            <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded text-[10px] font-semibold flex items-center gap-1">
+                              <Check className="w-3 h-3 text-emerald-600" />
+                              <span>Customer</span>
+                            </span>
+                          )}
+                          {l.status !== 'Lost' && (
+                            <button
+                              onClick={() => setLeadForLostReason(l)}
+                              className="px-2 py-1 bg-neutral-50 border border-neutral-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 rounded text-[11px] font-medium text-neutral-600 cursor-pointer transition-colors"
+                              title="Move to Lost"
+                            >
+                              Mark Lost
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setDeletingLeadId(l.id)}
+                            className="p-1 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded text-rose-700 cursor-pointer shadow-2xs"
+                            title="Delete Lead"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredLeads.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="p-8 text-center text-neutral-500">
+                        <p className="mb-2 text-xs">
+                          {selectedProduct !== 'All' || searchTerm || isFilterActive
+                            ? 'No leads matching the selected filter criteria.'
+                            : 'No leads found.'}
+                        </p>
+                        <div className="flex items-center justify-center gap-2">
+                          {(isFilterActive || searchTerm) && (
                             <button
                               type="button"
-                              onClick={() => setIsCreateLeadOpen(true)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                              onClick={() => {
+                                setSelectedProduct('All');
+                                setStageFilter('All');
+                                setSearchTerm('');
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-neutral-800 hover:bg-neutral-900 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
                             >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Add First Lead</span>
+                              <X className="w-3.5 h-3.5" />
+                              <span>Clear Filters</span>
                             </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateLeadOpen(true)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add First Lead</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
+        </div>
       )}
 
       {/* Create Lead Modal */}

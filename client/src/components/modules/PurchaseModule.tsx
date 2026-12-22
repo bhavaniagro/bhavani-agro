@@ -495,11 +495,10 @@ export const PurchaseModule: React.FC = () => {
                   type="button"
                   id="purchase-filter-btn"
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${
-                    isFilterActive
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
-                      : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs'
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${isFilterActive
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
+                    : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs'
+                    }`}
                   title="Filter purchase orders & GRNs"
                 >
                   <Filter className={`w-3.5 h-3.5 ${isFilterActive ? 'text-emerald-700' : 'text-neutral-500'}`} />
@@ -602,20 +601,20 @@ export const PurchaseModule: React.FC = () => {
                           options={
                             activeTab === 'orders'
                               ? [
-                                  { value: 'All', label: 'All Statuses' },
-                                  { value: 'Billed', label: 'Billed' },
-                                  { value: 'Issued', label: 'Issued' },
-                                  { value: 'GRN Completed', label: 'GRN Completed' },
-                                  { value: 'Partial GRN', label: 'Partial GRN' },
-                                  { value: 'Draft', label: 'Draft' },
-                                  { value: 'Cancelled', label: 'Cancelled' }
-                                ]
+                                { value: 'All', label: 'All Statuses' },
+                                { value: 'Billed', label: 'Billed' },
+                                { value: 'Issued', label: 'Issued' },
+                                { value: 'GRN Completed', label: 'GRN Completed' },
+                                { value: 'Partial GRN', label: 'Partial GRN' },
+                                { value: 'Draft', label: 'Draft' },
+                                { value: 'Cancelled', label: 'Cancelled' }
+                              ]
                               : [
-                                  { value: 'All', label: 'All Statuses' },
-                                  { value: 'Approved', label: 'Verified' },
-                                  { value: 'Pending QC', label: 'Pending QC' },
-                                  { value: 'Rejected', label: 'Rejected' }
-                                ]
+                                { value: 'All', label: 'All Statuses' },
+                                { value: 'Approved', label: 'Verified' },
+                                { value: 'Pending QC', label: 'Pending QC' },
+                                { value: 'Rejected', label: 'Rejected' }
+                              ]
                           }
                         />
                       </div>
@@ -631,17 +630,17 @@ export const PurchaseModule: React.FC = () => {
                         options={
                           activeTab === 'orders'
                             ? [
-                                { value: 'latest', label: 'Latest Date First' },
-                                { value: 'oldest', label: 'Oldest Date First' },
-                                { value: 'amount-desc', label: 'Total Amount (High to Low)' },
-                                { value: 'amount-asc', label: 'Total Amount (Low to High)' },
-                                { value: 'qty-desc', label: 'Quantity (High to Low)' }
-                              ]
+                              { value: 'latest', label: 'Latest Date First' },
+                              { value: 'oldest', label: 'Oldest Date First' },
+                              { value: 'amount-desc', label: 'Total Amount (High to Low)' },
+                              { value: 'amount-asc', label: 'Total Amount (Low to High)' },
+                              { value: 'qty-desc', label: 'Quantity (High to Low)' }
+                            ]
                             : [
-                                { value: 'latest', label: 'Latest Date First' },
-                                { value: 'oldest', label: 'Oldest Date First' },
-                                { value: 'qty-desc', label: 'Quantity (High to Low)' }
-                              ]
+                              { value: 'latest', label: 'Latest Date First' },
+                              { value: 'oldest', label: 'Oldest Date First' },
+                              { value: 'qty-desc', label: 'Quantity (High to Low)' }
+                            ]
                         }
                       />
                     </div>

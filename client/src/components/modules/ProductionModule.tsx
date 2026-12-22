@@ -375,8 +375,8 @@ export const ProductionModule: React.FC = () => {
                       <td className="text-center p-3 text-neutral-700">{po.supervisor}</td>
                       <td className="text-center p-3">
                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${po.priority === 'Urgent' ? 'bg-rose-100 text-rose-800 font-bold' :
-                            po.priority === 'High' ? 'bg-amber-100 text-amber-800' :
-                              'bg-neutral-100 text-neutral-700'
+                          po.priority === 'High' ? 'bg-amber-100 text-amber-800' :
+                            'bg-neutral-100 text-neutral-700'
                           }`}>
                           {po.priority}
                         </span>
@@ -394,8 +394,8 @@ export const ProductionModule: React.FC = () => {
                       </td>
                       <td className="text-center p-3">
                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${po.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
-                            po.status === 'In Production' ? 'bg-amber-100 text-amber-800 animate-pulse' :
-                              'bg-neutral-100 text-neutral-700'
+                          po.status === 'In Production' ? 'bg-amber-100 text-amber-800 animate-pulse' :
+                            'bg-neutral-100 text-neutral-700'
                           }`}>
                           {po.status}
                         </span>

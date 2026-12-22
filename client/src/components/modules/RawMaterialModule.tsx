@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Plus, 
-  Boxes, 
-  AlertTriangle, 
-  CheckCircle2, 
-  Search, 
-  ArrowDownRight, 
-  ArrowUpRight, 
+import {
+  Plus,
+  Boxes,
+  AlertTriangle,
+  CheckCircle2,
+  Search,
+  ArrowDownRight,
+  ArrowUpRight,
   ShoppingCart,
   Layers,
   Edit,
@@ -24,14 +24,14 @@ import { CustomSelect } from '../common/CustomSelect';
 import { sortByLatest } from '../../utils/sortUtils';
 
 export const RawMaterialModule: React.FC = () => {
-  const { 
-    rawMaterials, 
-    addRawMaterial, 
+  const {
+    rawMaterials,
+    addRawMaterial,
     updateRawMaterial,
     deleteRawMaterial,
-    setIsQuickAddOpen, 
+    setIsQuickAddOpen,
     setQuickAddType,
-    setActiveModule 
+    setActiveModule
   } = useERP();
 
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
@@ -267,9 +267,8 @@ export const RawMaterialModule: React.FC = () => {
                 <button
                   key={cat}
                   onClick={() => setCategoryFilter(cat)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                    categoryFilter === cat ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${categoryFilter === cat ? 'bg-white text-neutral-900 shadow-xs font-semibold' : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
                 >
                   {cat}
                 </button>
@@ -294,11 +293,10 @@ export const RawMaterialModule: React.FC = () => {
                   type="button"
                   id="raw-material-filter-btn"
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${
-                    activePopoverFilterCount > 0
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
-                      : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs'
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 border transition-all cursor-pointer whitespace-nowrap ${activePopoverFilterCount > 0
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-2xs font-semibold'
+                    : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs'
+                    }`}
                   title="Filter raw materials"
                 >
                   <Filter className={`w-3.5 h-3.5 ${activePopoverFilterCount > 0 ? 'text-emerald-700' : 'text-neutral-500'}`} />
@@ -438,7 +436,7 @@ export const RawMaterialModule: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <button
-          onClick={() => { resetRMForm(); setIsAddOpen(true); }}
+            onClick={() => { resetRMForm(); setIsAddOpen(true); }}
             className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -638,11 +636,11 @@ export const RawMaterialModule: React.FC = () => {
 
       {/* Add Raw Material Modal */}
       {isAddOpen && (
-        <div 
+        <div
           onClick={(e) => { if (e.target === e.currentTarget) setIsAddOpen(false); }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 overflow-y-auto"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-neutral-200 rounded-xl shadow-xl max-w-lg w-full overflow-hidden text-xs my-auto"
           >
@@ -767,11 +765,11 @@ export const RawMaterialModule: React.FC = () => {
 
       {/* Edit Raw Material Modal */}
       {editingRM && (
-        <div 
+        <div
           onClick={(e) => { if (e.target === e.currentTarget) setEditingRM(null); }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 overflow-y-auto"
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-neutral-200 rounded-xl shadow-xl max-w-lg w-full overflow-hidden text-xs my-auto"
           >

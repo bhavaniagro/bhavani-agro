@@ -295,15 +295,14 @@ export const DispatchLogisticsModule: React.FC = () => {
                         value={d.status}
                         onChange={(val) => updateDispatchStatus(d.id, val as DispatchStatus)}
                         className="w-32"
-                        buttonClassName={`text-[10px] font-semibold px-2 py-1 rounded uppercase tracking-wider ${
-                          d.status === 'Delivered'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                            : d.status === 'In Transit'
+                        buttonClassName={`text-[10px] font-semibold px-2 py-1 rounded uppercase tracking-wider ${d.status === 'Delivered'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          : d.status === 'In Transit'
                             ? 'bg-blue-50 text-blue-800 border-blue-300'
                             : d.status === 'Dispatched'
-                            ? 'bg-amber-50 text-amber-800 border-amber-300'
-                            : 'bg-neutral-50 text-neutral-700 border-neutral-300'
-                        }`}
+                              ? 'bg-amber-50 text-amber-800 border-amber-300'
+                              : 'bg-neutral-50 text-neutral-700 border-neutral-300'
+                          }`}
                         menuClassName="w-36"
                         options={statuses}
                       />
@@ -401,8 +400,8 @@ export const DispatchLogisticsModule: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${v.status === 'Available' ? 'bg-emerald-100 text-emerald-800' :
-                        v.status === 'On Trip' ? 'bg-blue-100 text-blue-800' :
-                          'bg-amber-100 text-amber-800'
+                      v.status === 'On Trip' ? 'bg-blue-100 text-blue-800' :
+                        'bg-amber-100 text-amber-800'
                       }`}>
                       {v.status}
                     </span>
