@@ -29,6 +29,7 @@ import { LostReasonModal } from '../modals/LostReasonModal';
 import { LeadFormModal } from '../crm/LeadFormModal';
 import { ModuleHeader } from '../common/ModuleHeader';
 import { CustomSelect } from '../common/CustomSelect';
+import { Pagination } from '../common/Pagination';
 import { sortByLatest } from '../../utils/sortUtils';
 
 export const CRMSalesModule: React.FC = () => {
@@ -179,7 +180,8 @@ export const CRMSalesModule: React.FC = () => {
   const [orderMonthFilter, setOrderMonthFilter] = useState<string>('All');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('All');
   const [orderSortBy, setOrderSortBy] = useState<string>('date-desc');
-  const [visibleOrdersCount, setVisibleOrdersCount] = useState<number>(50);
+  const [orderPage, setOrderPage] = useState<number>(1);
+  const [orderPageSize, setOrderPageSize] = useState<number>(25);
 
   // Click outside to close filter popover
   useEffect(() => {
@@ -391,6 +393,12 @@ export const CRMSalesModule: React.FC = () => {
     () => Math.round(filteredCombinedOrders.reduce((sum, so) => sum + (so.totalAmount || 0), 0) * 100) / 100,
     [filteredCombinedOrders]
   );
+  const totalOrderPages = Math.max(1, Math.ceil(filteredCombinedOrders.length / orderPageSize));
+  const safeOrderPage = Math.min(orderPage, totalOrderPages);
+  const paginatedCombinedOrders = useMemo(() => {
+    const start = (safeOrderPage - 1) * orderPageSize;
+    return filteredCombinedOrders.slice(start, start + orderPageSize);
+  }, [filteredCombinedOrders, safeOrderPage, orderPageSize]);
   const isOrderFilterActive =
     orderSearch.trim() !== '' ||
     orderBranchFilter !== 'All' ||
@@ -803,23 +811,23 @@ export const CRMSalesModule: React.FC = () => {
 
           <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left min-w-[800px]">
+                <table className="w-full text-xs text-center min-w-[800px]">
                   <thead>
                     <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                      <th className="p-3">Company &amp; Contact</th>
-                      <th className="p-3">Address / Location</th>
-                      <th className="p-3">Product Required</th>
-                      <th className="p-3 text-right">Qty (MT)</th>
-                      <th className="p-3 text-right">Est. Value (₹)</th>
-                      <th className="p-3">Follow-up</th>
-                      <th className="p-3">Stage</th>
-                      <th className="p-3 text-right">Actions</th>
+                      <th className="p-3 text-center">Company &amp; Contact</th>
+                      <th className="p-3 text-center">Address / Location</th>
+                      <th className="p-3 text-center">Product Required</th>
+                      <th className="p-3 text-center">Qty (MT)</th>
+                      <th className="p-3 text-center">Est. Value (₹)</th>
+                      <th className="p-3 text-center">Follow-up</th>
+                      <th className="p-3 text-center">Stage</th>
+                      <th className="p-3 text-center">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
                     {filteredLeads.map((l) => (
                       <tr key={l.id} className="hover:bg-neutral-50/70 transition-colors">
-                        <td className="p-3">
+                        <td className="p-3 text-center">
                           <div className="font-bold text-neutral-900">{l.company}</div>
                           <div className="text-[11px] text-neutral-500">
                             {l.contactPerson || l.leadName} · {l.mobile}
@@ -830,15 +838,15 @@ export const CRMSalesModule: React.FC = () => {
                             </div>
                           )}
                         </td>
-                        <td className="p-3 text-neutral-700 max-w-[160px] truncate" title={l.address || l.location}>
+                        <td className="p-3 text-center text-neutral-700 max-w-[160px] truncate" title={l.address || l.location}>
                           {l.address || l.location || '-'}
                         </td>
-                        <td className="p-3 font-medium text-neutral-900">{l.productInterested}</td>
-                        <td className="p-3 text-right font-mono tabular-nums">{l.expectedQuantityMT} MT</td>
-                        <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                        <td className="p-3 text-center font-medium text-neutral-900">{l.productInterested}</td>
+                        <td className="p-3 text-center font-mono tabular-nums">{l.expectedQuantityMT} MT</td>
+                        <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                           ₹{l.estimatedValue.toLocaleString('en-IN')}
                         </td>
-                        <td className="p-3 text-neutral-600 text-[11px]">
+                        <td className="p-3 text-center text-neutral-600 text-[11px]">
                           {l.followUpDate ? (
                             <div className="font-mono">
                               <div>{l.followUpDate}</div>
@@ -850,8 +858,8 @@ export const CRMSalesModule: React.FC = () => {
                             <span className="text-neutral-400">-</span>
                           )}
                         </td>
-                        <td className="p-3">
-                          <div className="flex flex-col gap-1 items-start">
+                        <td className="p-3 text-center">
+                          <div className="flex flex-col gap-1 items-center">
                             <CustomSelect
                               value={l.status}
                               onChange={(val) => handleStageChangeRequest(l, val as LeadStage)}
@@ -887,8 +895,8 @@ export const CRMSalesModule: React.FC = () => {
                             )}
                           </div>
                         </td>
-                        <td className="p-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="p-3 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
                             <button
                               onClick={() => setEditingLead(l)}
                               className="p-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer shadow-2xs"
@@ -1033,14 +1041,17 @@ export const CRMSalesModule: React.FC = () => {
                   value={orderSearch}
                   onChange={(e) => {
                     setOrderSearch(e.target.value);
-                    setVisibleOrdersCount(50);
+                    setOrderPage(1);
                   }}
                   className="text-xs pl-8 pr-7 py-1.5 bg-white border border-neutral-200 rounded-md w-full outline-none text-neutral-800 focus:border-neutral-400 transition-colors"
                 />
                 {orderSearch && (
                   <button
                     type="button"
-                    onClick={() => setOrderSearch('')}
+                    onClick={() => {
+                      setOrderSearch('');
+                      setOrderPage(1);
+                    }}
                     className="absolute right-2 top-2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
                     title="Clear search"
                   >
@@ -1054,7 +1065,7 @@ export const CRMSalesModule: React.FC = () => {
                   value={orderBranchFilter}
                   onChange={(val) => {
                     setOrderBranchFilter(val);
-                    setVisibleOrdersCount(50);
+                    setOrderPage(1);
                   }}
                   options={[
                     { value: 'All', label: 'All Plants / Sources' },
@@ -1070,7 +1081,7 @@ export const CRMSalesModule: React.FC = () => {
                   value={orderMonthFilter}
                   onChange={(val) => {
                     setOrderMonthFilter(val);
-                    setVisibleOrdersCount(50);
+                    setOrderPage(1);
                   }}
                   options={[
                     { value: 'All', label: 'All Months' },
@@ -1084,7 +1095,7 @@ export const CRMSalesModule: React.FC = () => {
                   value={orderStatusFilter}
                   onChange={(val) => {
                     setOrderStatusFilter(val);
-                    setVisibleOrdersCount(50);
+                    setOrderPage(1);
                   }}
                   options={[
                     { value: 'All', label: 'All Status' },
@@ -1097,7 +1108,10 @@ export const CRMSalesModule: React.FC = () => {
               <div className="w-36">
                 <CustomSelect
                   value={orderSortBy}
-                  onChange={(val) => setOrderSortBy(val)}
+                  onChange={(val) => {
+                    setOrderSortBy(val);
+                    setOrderPage(1);
+                  }}
                   options={[
                     { value: 'date-desc', label: 'Date: Newest First' },
                     { value: 'date-asc', label: 'Date: Oldest First' },
@@ -1116,7 +1130,7 @@ export const CRMSalesModule: React.FC = () => {
                     setOrderMonthFilter('All');
                     setOrderStatusFilter('All');
                     setOrderSortBy('date-desc');
-                    setVisibleOrdersCount(50);
+                    setOrderPage(1);
                   }}
                   className="px-2.5 py-1.5 text-[11px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md cursor-pointer transition-colors"
                 >
@@ -1154,22 +1168,22 @@ export const CRMSalesModule: React.FC = () => {
 
             {/* Sales orders list table */}
             <div className="border border-neutral-200 rounded-lg overflow-hidden">
-              <div className="max-h-[460px] overflow-y-auto overflow-x-auto">
-                <table className="w-full text-xs text-left min-w-[850px]">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-center min-w-[850px]">
                     <thead>
-                      <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap sticky top-0 z-10">
-                        <th className="p-2.5 sm:p-3">Order</th>
-                        <th className="p-2.5 sm:p-3">Customer</th>
-                        <th className="p-2.5 sm:p-3">Date</th>
-                        <th className="p-2.5 sm:p-3 text-right">Total (₹)</th>
-                        <th className="p-2.5 sm:p-3 text-right">Dispatched</th>
-                        <th className="p-2.5 sm:p-3 text-right">Remaining</th>
-                        <th className="p-2.5 sm:p-3">Status</th>
+                      <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
+                        <th className="p-2.5 sm:p-3 text-center">Order</th>
+                        <th className="p-2.5 sm:p-3 text-center">Customer</th>
+                        <th className="p-2.5 sm:p-3 text-center">Date</th>
+                        <th className="p-2.5 sm:p-3 text-center">Total (₹)</th>
+                        <th className="p-2.5 sm:p-3 text-center">Dispatched</th>
+                        <th className="p-2.5 sm:p-3 text-center">Remaining</th>
+                        <th className="p-2.5 sm:p-3 text-center">Status</th>
                         <th className="p-2.5 sm:p-3 text-center">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
-                      {filteredCombinedOrders.slice(0, visibleOrdersCount).map(item => {
+                      {paginatedCombinedOrders.map(item => {
                         if (item.kind === 'historical' && item.historicalSale) {
                           const h = item.historicalSale;
                           const qty = Number(h.quantity) || 0;
@@ -1180,7 +1194,7 @@ export const CRMSalesModule: React.FC = () => {
 
                           return (
                             <tr key={h.id} className="hover:bg-neutral-50/50">
-                              <td className="p-2.5 sm:p-3">
+                              <td className="p-2.5 sm:p-3 text-center">
                                 <div className="font-mono font-bold text-neutral-900">{h.billNumber}</div>
                                 <span className={`inline-block mt-0.5 text-[9px] font-semibold px-1.5 py-0.2 rounded uppercase ${
                                   item.branch === 'Bhavnagar'
@@ -1190,9 +1204,9 @@ export const CRMSalesModule: React.FC = () => {
                                   {item.branch}
                                 </span>
                               </td>
-                              <td className="p-2.5 sm:p-3">
+                              <td className="p-2.5 sm:p-3 text-center">
                                 <div className="text-neutral-900 font-medium">{h.customerName}</div>
-                                <div className="text-[11px] text-neutral-500 truncate max-w-[240px]" title={h.productName}>
+                                <div className="text-[11px] text-neutral-500 truncate max-w-[240px] mx-auto" title={h.productName}>
                                   {h.productName}
                                 </div>
                                 {h.bardanBags && h.bardanBags > 0 ? (
@@ -1201,24 +1215,24 @@ export const CRMSalesModule: React.FC = () => {
                                   </div>
                                 ) : null}
                               </td>
-                              <td className="p-2.5 sm:p-3 text-neutral-500 font-mono text-[11px]">{h.orderDate}</td>
-                              <td className="p-2.5 sm:p-3 text-right">
+                              <td className="p-2.5 sm:p-3 text-center text-neutral-500 font-mono text-[11px]">{h.orderDate}</td>
+                              <td className="p-2.5 sm:p-3 text-center">
                                 <div className="font-mono font-bold text-neutral-900">
                                   ₹{totalAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                                 </div>
                                 <div className="text-[10px] text-neutral-400 font-mono">{qtyText}</div>
                               </td>
-                              <td className="p-2.5 sm:p-3 text-right">
+                              <td className="p-2.5 sm:p-3 text-center">
                                 <div className="font-mono font-bold text-blue-800">{qtyText}</div>
                                 <div className="text-[10px] font-mono text-blue-600">
                                   ₹{totalAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                                 </div>
                               </td>
-                              <td className="p-2.5 sm:p-3 text-right">
+                              <td className="p-2.5 sm:p-3 text-center">
                                 <div className="font-mono font-bold text-emerald-700">{zeroText}</div>
                                 <div className="text-[10px] font-semibold text-emerald-600">Fulfilled</div>
                               </td>
-                              <td className="p-2.5 sm:p-3">
+                              <td className="p-2.5 sm:p-3 text-center">
                                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded uppercase bg-blue-100 text-blue-800">
                                   {h.status || 'Dispatched'}
                                 </span>
@@ -1252,10 +1266,10 @@ export const CRMSalesModule: React.FC = () => {
 
                         return (
                           <tr key={so.id} className="hover:bg-neutral-50/50">
-                            <td className="p-2.5 sm:p-3 font-mono font-bold text-neutral-900">{so.orderNumber}</td>
-                            <td className="p-2.5 sm:p-3">
+                            <td className="p-2.5 sm:p-3 text-center font-mono font-bold text-neutral-900">{so.orderNumber}</td>
+                            <td className="p-2.5 sm:p-3 text-center">
                               <div className="text-neutral-900 font-medium">{so.customerName}</div>
-                              <div className="text-[11px] text-neutral-500 truncate max-w-[200px]" title={so.productName}>
+                              <div className="text-[11px] text-neutral-500 truncate max-w-[200px] mx-auto" title={so.productName}>
                                 {so.productName}
                               </div>
                               {so.packagingMaterial && (
@@ -1264,12 +1278,12 @@ export const CRMSalesModule: React.FC = () => {
                                 </div>
                               )}
                             </td>
-                            <td className="p-2.5 sm:p-3 text-neutral-500 font-mono text-[11px]">{so.orderDate}</td>
-                            <td className="p-2.5 sm:p-3 text-right">
+                            <td className="p-2.5 sm:p-3 text-center text-neutral-500 font-mono text-[11px]">{so.orderDate}</td>
+                            <td className="p-2.5 sm:p-3 text-center">
                               <div className="font-mono font-bold text-neutral-900">₹{(so.totalAmount || 0).toLocaleString('en-IN')}</div>
                               <div className="text-[10px] text-neutral-400 font-mono">{totalQty} MT</div>
                             </td>
-                            <td className="p-2.5 sm:p-3 text-right">
+                            <td className="p-2.5 sm:p-3 text-center">
                               {dispatchedQty > 0 ? (
                                 <div>
                                   <div className="font-mono font-bold text-blue-800">{dispatchedQty} MT</div>
@@ -1279,7 +1293,7 @@ export const CRMSalesModule: React.FC = () => {
                                 <span className="text-neutral-400 font-mono text-xs">0 MT</span>
                               )}
                             </td>
-                            <td className="p-2.5 sm:p-3 text-right">
+                            <td className="p-2.5 sm:p-3 text-center">
                               {remainingQty > 0 ? (
                                 <div>
                                   <div className="font-mono font-bold text-neutral-900">{remainingQty} MT</div>
@@ -1292,7 +1306,7 @@ export const CRMSalesModule: React.FC = () => {
                                 </div>
                               )}
                             </td>
-                            <td className="p-2.5 sm:p-3">
+                            <td className="p-2.5 sm:p-3 text-center">
                               <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${
                                 so.status === 'Completed' || remainingQty === 0 ? 'bg-emerald-100 text-emerald-800' :
                                 so.status === 'Dispatched' ? 'bg-blue-100 text-blue-800' :
@@ -1379,29 +1393,17 @@ export const CRMSalesModule: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-                {filteredCombinedOrders.length > visibleOrdersCount && (
-                  <div className="flex items-center justify-between px-3 py-2 bg-neutral-50 border-t border-neutral-200 text-xs">
-                    <span className="text-neutral-500 font-mono">
-                      Showing {visibleOrdersCount} of {filteredCombinedOrders.length} orders
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setVisibleOrdersCount(c => c + 50)}
-                        className="px-2.5 py-1 bg-white hover:bg-neutral-100 border border-neutral-200 rounded font-medium text-neutral-700 cursor-pointer"
-                      >
-                        Show +50 More
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setVisibleOrdersCount(filteredCombinedOrders.length)}
-                        className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded font-medium cursor-pointer"
-                      >
-                        Show All ({filteredCombinedOrders.length})
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <Pagination
+                  currentPage={safeOrderPage}
+                  totalItems={filteredCombinedOrders.length}
+                  pageSize={orderPageSize}
+                  onPageChange={setOrderPage}
+                  onPageSizeChange={(size) => {
+                    setOrderPageSize(size);
+                    setOrderPage(1);
+                  }}
+                  itemLabel="orders"
+                />
             </div>
           </div>
         </div>

@@ -182,17 +182,17 @@ export const SalesOrdersModule: React.FC = () => {
       {/* Sales Orders Table */}
       <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-xs text-center">
             <thead>
               <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                <th className="p-3">Order &amp; Date</th>
-                <th className="p-3">Customer</th>
-                <th className="p-3">Product Ordered</th>
-                <th className="p-3 text-right">Quantity</th>
-                <th className="p-3 text-right">Rate &amp; Amount</th>
+                <th className="text-center p-3">Order &amp; Date</th>
+                <th className="text-center p-3">Customer</th>
+                <th className="text-center p-3">Product Ordered</th>
+                <th className="p-3 text-center">Quantity</th>
+                <th className="p-3 text-center">Rate &amp; Amount</th>
                 <th className="p-3 text-center">Stock Check</th>
-                <th className="p-3">Fulfillment Status</th>
-                <th className="p-3 text-right">Automated Action</th>
+                <th className="text-center p-3">Fulfillment Status</th>
+                <th className="p-3 text-center">Automated Action</th>
                 <th className="p-3 text-center">Actions</th>
               </tr>
             </thead>
@@ -204,15 +204,15 @@ export const SalesOrdersModule: React.FC = () => {
 
                   return (
                     <tr key={so.id} className="hover:bg-neutral-50/70 transition-colors">
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         <div className="font-mono font-bold text-neutral-900">{so.orderNumber}</div>
                         <div className="text-[11px] text-neutral-400">{so.orderDate} · Due {so.deliveryDate}</div>
                       </td>
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         <div className="font-semibold text-neutral-900">{so.customerName}</div>
-                        <div className="text-[11px] text-neutral-500 truncate max-w-[200px]">{so.shippingAddress}</div>
+                        <div className="text-[11px] text-neutral-500 truncate mx-auto max-w-[200px]">{so.shippingAddress}</div>
                       </td>
-                      <td className="p-3 font-medium text-neutral-900">
+                      <td className="text-center p-3 font-medium text-neutral-900">
                         <div>{so.productName}</div>
                         <div className="text-[10px] text-neutral-400 font-mono">Tax: {so.taxPercent}% GST</div>
                         {so.packagingMaterial && (
@@ -226,10 +226,10 @@ export const SalesOrdersModule: React.FC = () => {
                           </div>
                         )}
                       </td>
-                      <td className="p-3 text-right font-mono tabular-nums font-semibold">
+                      <td className="p-3 text-center font-mono tabular-nums font-semibold">
                         {so.quantityMT} MT
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-center">
                         <div className="font-mono tabular-nums font-bold text-neutral-900">
                           ₹{so.totalAmount.toLocaleString('en-IN')}
                         </div>
@@ -250,7 +250,7 @@ export const SalesOrdersModule: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="p-3">
+                      <td className="text-center p-3">
                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${so.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
                           so.status === 'Ready' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
                             so.status === 'Dispatched' ? 'bg-blue-100 text-blue-800' :
@@ -261,14 +261,14 @@ export const SalesOrdersModule: React.FC = () => {
                           {so.status}
                         </span>
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-center">
                         {so.status === 'Production Required' && (
                           <button
                             onClick={() => {
                               createProductionOrderFromSO(so.id);
                               setActiveModule('Production');
                             }}
-                            className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[11px] font-semibold flex items-center gap-1 ml-auto cursor-pointer shadow-2xs"
+                            className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[11px] font-semibold flex items-center gap-1 mx-auto cursor-pointer shadow-2xs"
                             title="Generate Production Order with BOM calculation"
                           >
                             <Factory className="w-3 h-3" />
@@ -302,7 +302,7 @@ export const SalesOrdersModule: React.FC = () => {
                               });
                               setActiveModule('Dispatch & Logistics');
                             }}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold flex items-center gap-1 ml-auto cursor-pointer shadow-2xs"
+                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold flex items-center gap-1 mx-auto cursor-pointer shadow-2xs"
                           >
                             <Truck className="w-3 h-3" />
                             <span>Dispatch Order</span>
@@ -314,7 +314,7 @@ export const SalesOrdersModule: React.FC = () => {
                             onClick={() => {
                               setActiveModule('Finance & Accounts');
                             }}
-                            className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-[11px] font-semibold flex items-center gap-1 ml-auto cursor-pointer"
+                            className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded text-[11px] font-semibold flex items-center gap-1 mx-auto cursor-pointer"
                           >
                             <FileText className="w-3 h-3" />
                             <span>View Invoice</span>

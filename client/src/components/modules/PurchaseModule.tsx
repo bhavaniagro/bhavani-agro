@@ -20,6 +20,7 @@ import { ConfirmModal } from '../modals/ConfirmModal';
 import { PurchaseOrder, GRN } from '../../types/erp';
 import { ModuleHeader } from '../common/ModuleHeader';
 import { CustomSelect } from '../common/CustomSelect';
+import { Pagination } from '../common/Pagination';
 import { sortByLatest } from '../../utils/sortUtils';
 
 export const PurchaseModule: React.FC = () => {
@@ -48,6 +49,10 @@ export const PurchaseModule: React.FC = () => {
   const [monthFilter, setMonthFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [sortBy, setSortBy] = useState<string>('latest');
+  const [poPage, setPoPage] = useState<number>(1);
+  const [poPageSize, setPoPageSize] = useState<number>(25);
+  const [grnPage, setGrnPage] = useState<number>(1);
+  const [grnPageSize, setGrnPageSize] = useState<number>(25);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -220,6 +225,18 @@ export const PurchaseModule: React.FC = () => {
     return filteredPOs.reduce((acc, po) => acc + (Number(po.totalAmount) || 0), 0);
   }, [filteredPOs]);
 
+  useEffect(() => {
+    setPoPage(1);
+    setGrnPage(1);
+  }, [branchFilter, supplierFilter, materialFilter, monthFilter, statusFilter, sortBy, searchTerm]);
+
+  const totalPOPages = Math.max(1, Math.ceil(filteredPOs.length / poPageSize));
+  const safePOPage = Math.min(poPage, totalPOPages);
+  const paginatedPOs = useMemo(() => {
+    const start = (safePOPage - 1) * poPageSize;
+    return filteredPOs.slice(start, start + poPageSize);
+  }, [filteredPOs, safePOPage, poPageSize]);
+
   const filteredGRNs = useMemo(() => {
     const term = searchTerm.toLowerCase();
     const filtered = grns.filter(g => {
@@ -245,6 +262,13 @@ export const PurchaseModule: React.FC = () => {
     }
     return sortByLatest(filtered);
   }, [grns, supplierFilter, materialFilter, monthFilter, statusFilter, sortBy, searchTerm]);
+
+  const totalGRNPages = Math.max(1, Math.ceil(filteredGRNs.length / grnPageSize));
+  const safeGRNPage = Math.min(grnPage, totalGRNPages);
+  const paginatedGRNs = useMemo(() => {
+    const start = (safeGRNPage - 1) * grnPageSize;
+    return filteredGRNs.slice(start, start + grnPageSize);
+  }, [filteredGRNs, safeGRNPage, grnPageSize]);
 
   const handleCreateGRN = (po: any) => {
     setIsManualGRN(false);
@@ -786,35 +810,35 @@ export const PurchaseModule: React.FC = () => {
       {activeTab === 'orders' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left min-w-[800px]">
+            <table className="w-full text-xs text-center min-w-[800px]">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                  <th className="p-3">PO Number &amp; Date</th>
-                  <th className="p-3">Supplier Name</th>
-                  <th className="p-3">Material Required</th>
-                  <th className="p-3 text-right">Quantity</th>
-                  <th className="p-3 text-right">Rate &amp; Total (₹)</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right">Action</th>
+                  <th className="p-3 text-center">PO Number &amp; Date</th>
+                  <th className="p-3 text-center">Supplier Name</th>
+                  <th className="p-3 text-center">Material Required</th>
+                  <th className="p-3 text-center">Quantity</th>
+                  <th className="p-3 text-center">Rate &amp; Total (₹)</th>
+                  <th className="p-3 text-center">Status</th>
+                  <th className="p-3 text-center">Action</th>
                   <th className="p-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
-                {filteredPOs.map(po => (
+                {paginatedPOs.map(po => (
                   <tr key={po.id} className="hover:bg-neutral-50/70 transition-colors">
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <div className="font-mono font-bold text-neutral-900">{po.poNumber}</div>
                       <div className="text-[11px] text-neutral-400">{po.orderDate} · ETA {po.expectedDelivery}</div>
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <div className="font-semibold text-neutral-900">{po.supplierName}</div>
                       <div className="text-[11px] text-neutral-500 font-mono">Terms: {po.paymentTerms}</div>
                     </td>
-                    <td className="p-3 font-medium text-neutral-900">{po.materialName}</td>
-                    <td className="p-3 text-right font-mono tabular-nums font-semibold">
+                    <td className="p-3 text-center font-medium text-neutral-900">{po.materialName}</td>
+                    <td className="p-3 text-center font-mono tabular-nums font-semibold">
                       {po.quantity} {po.unit}
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="p-3 text-center">
                       <div className="font-mono tabular-nums font-bold text-neutral-900">
                         ₹{po.totalAmount.toLocaleString('en-IN')}
                       </div>
@@ -822,7 +846,7 @@ export const PurchaseModule: React.FC = () => {
                         ₹{po.rate}/{po.unit}
                       </div>
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${po.status === 'GRN Completed' || po.status === 'Billed' ? 'bg-emerald-100 text-emerald-800' :
                         po.status === 'Partial GRN' ? 'bg-amber-100 text-amber-800' :
                           po.status === 'Issued' ? 'bg-blue-100 text-blue-800' :
@@ -831,11 +855,11 @@ export const PurchaseModule: React.FC = () => {
                         {po.status === 'Partial GRN' ? 'Pending (Partial)' : po.status}
                       </span>
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="p-3 text-center">
                       {po.status !== 'GRN Completed' && po.status !== 'Billed' ? (
                         <button
                           onClick={() => handleCreateGRN(po)}
-                          className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold flex items-center gap-1 ml-auto cursor-pointer"
+                          className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold inline-flex items-center gap-1 mx-auto cursor-pointer"
                         >
                           <FileCheck className="w-3 h-3" />
                           <span>Create GRN</span>
@@ -903,6 +927,17 @@ export const PurchaseModule: React.FC = () => {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={safePOPage}
+            totalItems={filteredPOs.length}
+            pageSize={poPageSize}
+            onPageChange={setPoPage}
+            onPageSizeChange={(size) => {
+              setPoPageSize(size);
+              setPoPage(1);
+            }}
+            itemLabel="purchase orders"
+          />
         </div>
       )}
 
@@ -910,56 +945,56 @@ export const PurchaseModule: React.FC = () => {
       {activeTab === 'grn' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left min-w-[800px]">
+            <table className="w-full text-xs text-center min-w-[800px]">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                  <th className="p-3">GRN &amp; Date</th>
-                  <th className="p-3">PO Reference</th>
-                  <th className="p-3">Supplier &amp; Vehicle</th>
-                  <th className="p-3">Material &amp; Batch</th>
-                  <th className="p-3 text-right">Received vs Accepted</th>
-                  <th className="p-3">Receipt Status</th>
-                  <th className="p-3 text-right">Inventory Entry</th>
+                  <th className="p-3 text-center">GRN &amp; Date</th>
+                  <th className="p-3 text-center">PO Reference</th>
+                  <th className="p-3 text-center">Supplier &amp; Vehicle</th>
+                  <th className="p-3 text-center">Material &amp; Batch</th>
+                  <th className="p-3 text-center">Received vs Accepted</th>
+                  <th className="p-3 text-center">Receipt Status</th>
+                  <th className="p-3 text-center">Inventory Entry</th>
                   <th className="p-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 whitespace-nowrap">
-                {filteredGRNs.map(g => (
+                {paginatedGRNs.map(g => (
                   <tr key={g.id} className="hover:bg-neutral-50/70 transition-colors">
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <div className="font-mono font-bold text-neutral-900">{g.grnNumber}</div>
                       <div className="text-[11px] text-neutral-400">{g.date}</div>
                     </td>
-                    <td className="p-3 font-mono text-neutral-700">
+                    <td className="p-3 text-center font-mono text-neutral-700">
                       {!g.poNumber || g.poNumber === '-' || g.poNumber === 'NA' || g.poNumber === 'PO-DIRECT' ? (
                         <span className="text-neutral-400 font-semibold">-</span>
                       ) : (
                         g.poNumber
                       )}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <div className="font-semibold text-neutral-900">{g.supplierName}</div>
                       <div className="text-[11px] text-neutral-500 font-mono">Truck: {g.vehicleNumber}</div>
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <div className="font-medium text-neutral-900">{g.materialName}</div>
                       <div className="text-[10px] text-neutral-500 font-mono">Lot: {g.internalLotNumber}</div>
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums">
+                    <td className="p-3 text-center font-mono tabular-nums">
                       <div>Rec: {g.receivedQuantity} {g.unit}</div>
                       <div className="font-bold text-emerald-700">Acc: {g.acceptedQuantity} {g.unit}</div>
                       {g.rejectedQuantity > 0 && (
                         <div className="text-rose-600 text-[10px]">Rej: {g.rejectedQuantity} {g.unit}</div>
                       )}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase">
                         Verified
                       </span>
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="p-3 text-center">
                       {g.enteredInventory ? (
-                        <span className="text-[11px] text-emerald-700 font-semibold flex items-center justify-end gap-1">
+                        <span className="text-[11px] text-emerald-700 font-semibold inline-flex items-center justify-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Stock Credited</span>
                         </span>
@@ -1021,6 +1056,17 @@ export const PurchaseModule: React.FC = () => {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={safeGRNPage}
+            totalItems={filteredGRNs.length}
+            pageSize={grnPageSize}
+            onPageChange={setGrnPage}
+            onPageSizeChange={(size) => {
+              setGrnPageSize(size);
+              setGrnPage(1);
+            }}
+            itemLabel="GRNs"
+          />
         </div>
       )}
 

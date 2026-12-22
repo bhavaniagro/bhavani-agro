@@ -249,48 +249,48 @@ export const DispatchLogisticsModule: React.FC = () => {
       {activeTab === 'challans' && (
         <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left min-w-[1050px]">
+            <table className="w-full text-xs text-center min-w-[1050px]">
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-                  <th className="p-3 whitespace-nowrap min-w-[140px]">Challan &amp; Date</th>
-                  <th className="p-3 min-w-[180px]">Customer &amp; Destination</th>
-                  <th className="p-3 min-w-[160px]">Product &amp; Batch</th>
-                  <th className="p-3 text-right min-w-[90px]">Quantity</th>
-                  <th className="p-3 min-w-[160px]">Vehicle &amp; Transporter</th>
-                  <th className="p-3 min-w-[140px]">E-Way Bill &amp; LR</th>
-                  <th className="p-3 min-w-[110px]">Dispatch Status</th>
-                  <th className="p-3 text-right whitespace-nowrap min-w-[200px]">Actions</th>
+                  <th className="text-center p-3 whitespace-nowrap min-w-[140px]">Challan &amp; Date</th>
+                  <th className="text-center p-3 min-w-[180px]">Customer &amp; Destination</th>
+                  <th className="text-center p-3 min-w-[160px]">Product &amp; Batch</th>
+                  <th className="p-3 text-center min-w-[90px]">Quantity</th>
+                  <th className="text-center p-3 min-w-[160px]">Vehicle &amp; Transporter</th>
+                  <th className="text-center p-3 min-w-[140px]">E-Way Bill &amp; LR</th>
+                  <th className="text-center p-3 min-w-[110px]">Dispatch Status</th>
+                  <th className="p-3 text-center whitespace-nowrap min-w-[200px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {filteredDispatches.map(d => (
                   <tr key={d.id} className="hover:bg-neutral-50/70 transition-colors">
-                    <td className="p-3 whitespace-nowrap">
+                    <td className="text-center p-3 whitespace-nowrap">
                       <div className="font-mono font-bold text-neutral-900">{d.dispatchNumber}</div>
                       <div className="text-[11px] text-neutral-400 font-mono">{d.dispatchDate} · {d.orderNumber}</div>
                     </td>
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <div className="font-semibold text-neutral-900">{d.customerName}</div>
-                      <div className="text-[11px] text-neutral-500 truncate max-w-[180px]">{d.destination}</div>
+                      <div className="text-[11px] text-neutral-500 truncate mx-auto max-w-[180px]">{d.destination}</div>
                     </td>
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <div className="font-medium text-neutral-900">{d.productName}</div>
                       <div className="text-[10px] text-emerald-800 font-mono">Batch: {d.batchNumber}</div>
                     </td>
-                    <td className="p-3 text-right font-mono tabular-nums">
+                    <td className="p-3 text-center font-mono tabular-nums">
                       <div className="font-bold text-neutral-900">{d.quantityMT} MT</div>
                       <div className="text-[10px] text-neutral-500">{d.bagsCount} Bags</div>
                     </td>
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <div className="font-mono font-bold text-emerald-800">{d.vehicleNumber}</div>
                       <div className="text-[11px] text-neutral-500">{d.transporterName}</div>
                       <div className="text-[10px] text-neutral-400">Driver: {d.driverName}</div>
                     </td>
-                    <td className="p-3 font-mono text-[11px]">
+                    <td className="text-center p-3 font-mono text-[11px]">
                       <div className="text-neutral-900 font-medium">E-Way: {d.eWayBillNumber}</div>
                       <div className="text-neutral-500">LR: {d.lrNumber}</div>
                     </td>
-                    <td className="p-3">
+                    <td className="text-center p-3">
                       <CustomSelect
                         value={d.status}
                         onChange={(val) => updateDispatchStatus(d.id, val as DispatchStatus)}
@@ -308,8 +308,8 @@ export const DispatchLogisticsModule: React.FC = () => {
                         options={statuses}
                       />
                     </td>
-                    <td className="p-3 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="p-3 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1.5">
                         <button
                           onClick={() => setPrintableDoc({ type: 'challan', data: d })}
                           className="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-[11px] text-neutral-700 font-medium cursor-pointer"

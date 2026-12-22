@@ -650,33 +650,33 @@ export const CustomersModule: React.FC = () => {
                 </div>
 
                 <div className="border border-neutral-200 rounded-lg overflow-x-auto">
-                  <table className="w-full text-xs text-left min-w-[500px]">
+                  <table className="w-full text-xs text-center min-w-[500px]">
                     <thead>
                       <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                        <th className="p-2">Order</th>
-                        <th className="p-2">Date</th>
-                        <th className="p-2">Product</th>
-                        <th className="p-2 text-right">Quantity</th>
-                        <th className="p-2 text-right">Amount (₹)</th>
-                        <th className="p-2">Status</th>
+                        <th className="text-center p-2">Order</th>
+                        <th className="text-center p-2">Date</th>
+                        <th className="text-center p-2">Product</th>
+                        <th className="p-2 text-center">Quantity</th>
+                        <th className="p-2 text-center">Amount (₹)</th>
+                        <th className="text-center p-2">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100">
                       {combinedRecentOrders.map(o => (
                         <tr key={o.id} className="hover:bg-neutral-50/50">
-                          <td className="p-2 font-mono font-bold text-neutral-900 whitespace-nowrap">{o.orderNumber}</td>
-                          <td className="p-2 font-mono text-neutral-600 whitespace-nowrap">{o.orderDate || '—'}</td>
-                          <td className="p-2 text-neutral-800 font-medium">
+                          <td className="text-center p-2 font-mono font-bold text-neutral-900 whitespace-nowrap">{o.orderNumber}</td>
+                          <td className="text-center p-2 font-mono text-neutral-600 whitespace-nowrap">{o.orderDate || '—'}</td>
+                          <td className="text-center p-2 text-neutral-800 font-medium">
                             <div>{o.productName}</div>
                             {o.sublabel && (
                               <div className="text-[10px] text-neutral-400 font-mono">{o.sublabel}</div>
                             )}
                           </td>
-                          <td className="p-2 text-right font-mono tabular-nums whitespace-nowrap">{o.quantityText}</td>
-                          <td className="p-2 text-right font-mono tabular-nums font-bold whitespace-nowrap">
+                          <td className="p-2 text-center font-mono tabular-nums whitespace-nowrap">{o.quantityText}</td>
+                          <td className="p-2 text-center font-mono tabular-nums font-bold whitespace-nowrap">
                             ₹{o.totalAmount.toLocaleString('en-IN')}
                           </td>
-                          <td className="p-2 whitespace-nowrap">
+                          <td className="text-center p-2 whitespace-nowrap">
                             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${
                               o.isHistorical
                                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
@@ -705,29 +705,29 @@ export const CustomersModule: React.FC = () => {
                   Invoices &amp; Payment Ledger
                 </h3>
                 <div className="border border-neutral-200 rounded-lg overflow-x-auto">
-                  <table className="w-full text-xs text-left min-w-[500px]">
+                  <table className="w-full text-xs text-center min-w-[500px]">
                     <thead>
                       <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600 whitespace-nowrap">
-                        <th className="p-2">Invoice</th>
-                        <th className="p-2">Date</th>
-                        <th className="p-2 text-right">Total (₹)</th>
-                        <th className="p-2 text-right">Balance Due</th>
-                        <th className="p-2">Payment Status</th>
-                        <th className="p-2 text-right">Action</th>
+                        <th className="text-center p-2">Invoice</th>
+                        <th className="text-center p-2">Date</th>
+                        <th className="p-2 text-center">Total (₹)</th>
+                        <th className="p-2 text-center">Balance Due</th>
+                        <th className="text-center p-2">Payment Status</th>
+                        <th className="p-2 text-center">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100">
                       {custInvoices.map(inv => (
                         <tr key={inv.id} className="hover:bg-neutral-50/50">
-                          <td className="p-2 font-mono font-bold text-neutral-900">{inv.invoiceNumber}</td>
-                          <td className="p-2 text-neutral-600">{inv.invoiceDate}</td>
-                          <td className="p-2 text-right font-mono tabular-nums font-bold">
+                          <td className="text-center p-2 font-mono font-bold text-neutral-900">{inv.invoiceNumber}</td>
+                          <td className="text-center p-2 text-neutral-600">{inv.invoiceDate}</td>
+                          <td className="p-2 text-center font-mono tabular-nums font-bold">
                             ₹{inv.totalInvoiceAmount.toLocaleString('en-IN')}
                           </td>
-                          <td className="p-2 text-right font-mono tabular-nums text-amber-800 font-semibold">
+                          <td className="p-2 text-center font-mono tabular-nums text-amber-800 font-semibold">
                             ₹{inv.balanceAmount.toLocaleString('en-IN')}
                           </td>
-                          <td className="p-2">
+                          <td className="text-center p-2">
                             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded uppercase ${inv.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
                               inv.paymentStatus === 'Overdue' ? 'bg-rose-100 text-rose-800' :
                                 'bg-amber-100 text-amber-800'
@@ -735,7 +735,7 @@ export const CustomersModule: React.FC = () => {
                               {inv.paymentStatus}
                             </span>
                           </td>
-                          <td className="p-2 text-right">
+                          <td className="p-2 text-center">
                             <button
                               onClick={() => setPrintableDoc({ type: 'invoice', data: inv })}
                               className="px-2 py-0.5 bg-white border border-neutral-300 rounded text-[11px] font-medium text-neutral-700 cursor-pointer"

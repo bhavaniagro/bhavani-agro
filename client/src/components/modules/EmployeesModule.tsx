@@ -152,31 +152,31 @@ export const EmployeesModule: React.FC = () => {
 
       {/* Employees Table */}
       <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-2xs">
-        <table className="w-full text-xs text-left">
+        <table className="w-full text-xs text-center">
           <thead>
             <tr className="bg-neutral-50 border-b border-neutral-200 font-semibold text-neutral-600">
-              <th className="p-3">Emp Code &amp; Name</th>
-              <th className="p-3">Department</th>
-              <th className="p-3">Role / Designation</th>
-              <th className="p-3">Contact</th>
-              <th className="p-3">Joining Date</th>
-              <th className="p-3 text-right">Monthly Salary (₹)</th>
+              <th className="text-center p-3">Emp Code &amp; Name</th>
+              <th className="text-center p-3">Department</th>
+              <th className="text-center p-3">Role / Designation</th>
+              <th className="text-center p-3">Contact</th>
+              <th className="text-center p-3">Joining Date</th>
+              <th className="p-3 text-center">Monthly Salary (₹)</th>
               <th className="p-3 text-center">Status</th>
-              <th className="p-3 text-right">Actions</th>
+              <th className="p-3 text-center">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
             {filteredEmployees.map(emp => (
               <tr key={emp.id} className="hover:bg-neutral-50/70 transition-colors">
-                <td className="p-3">
+                <td className="text-center p-3">
                   <div className="font-bold text-neutral-900">{emp.name}</div>
                   <div className="text-[10px] text-neutral-400 font-mono">{emp.employeeCode}</div>
                 </td>
-                <td className="p-3 text-neutral-700">{emp.department}</td>
-                <td className="p-3 font-medium text-neutral-900">{emp.role}</td>
-                <td className="p-3 font-mono text-neutral-600">{emp.mobile}</td>
-                <td className="p-3 text-neutral-600">{emp.joiningDate}</td>
-                <td className="p-3 text-right font-mono tabular-nums font-bold text-neutral-900">
+                <td className="text-center p-3 text-neutral-700">{emp.department}</td>
+                <td className="text-center p-3 font-medium text-neutral-900">{emp.role}</td>
+                <td className="text-center p-3 font-mono text-neutral-600">{emp.mobile}</td>
+                <td className="text-center p-3 text-neutral-600">{emp.joiningDate}</td>
+                <td className="p-3 text-center font-mono tabular-nums font-bold text-neutral-900">
                   ₹{emp.monthlySalary.toLocaleString('en-IN')}
                 </td>
                 <td className="p-3 text-center">
@@ -184,8 +184,8 @@ export const EmployeesModule: React.FC = () => {
                     {emp.status}
                   </span>
                 </td>
-                <td className="p-3 text-right whitespace-nowrap">
-                  <div className="flex items-center justify-end gap-1.5">
+                <td className="p-3 text-center whitespace-nowrap">
+                  <div className="flex items-center justify-center gap-1.5">
                     <button
                       onClick={() => setEditingEmployee(emp)}
                       className="p-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer shadow-2xs"
