@@ -3,6 +3,7 @@ import { ERPModule } from '../context/ERPContext';
 export const MODULE_PATHS: Record<ERPModule, string> = {
   'Dashboard': '/',
   'CRM & Sales': '/sales',
+  'Sales Analytics': '/sales-analytics',
   'Purchase': '/purchase',
   'Raw Material': '/raw-material',
   'Production': '/production',
@@ -25,6 +26,7 @@ export const PATH_TO_MODULE: Record<string, ERPModule> = {
   '/dashboard': 'Dashboard',
   '/sales': 'CRM & Sales',
   '/crm-sales': 'CRM & Sales',
+  '/sales-analytics': 'Sales Analytics',
   '/purchase': 'Purchase',
   '/raw-material': 'Raw Material',
   '/production': 'Production',

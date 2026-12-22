@@ -2,6 +2,7 @@ import React from 'react';
 import {
   LayoutDashboard,
   TrendingUp,
+  LineChart,
   ShoppingCart,
   Boxes,
   Factory,
@@ -52,7 +53,8 @@ export const Sidebar: React.FC = () => {
 
   const navItems: NavItem[] = [
     { id: 'Dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'CRM & Sales', label: 'CRM & Sales', icon: TrendingUp, badge: pendingOrders > 0 ? pendingOrders : undefined },
+    { id: 'CRM & Sales', label: 'CRM & Sales', icon: TrendingUp },
+    { id: 'Sales Analytics', label: 'Sales Analytics', icon: LineChart, badge: pendingOrders > 0 ? pendingOrders : undefined },
     { id: 'Purchase', label: 'Purchase', icon: ShoppingCart },
     { id: 'Raw Material', label: 'Raw Material', icon: Boxes, badge: lowStockRM > 0 ? lowStockRM : undefined },
     { id: 'Production', label: 'Production', icon: Factory },
@@ -75,7 +77,7 @@ export const Sidebar: React.FC = () => {
     if (activeRole === 'Owner / Admin') return true;
     switch (activeRole) {
       case 'Sales':
-        return ['Dashboard', 'CRM & Sales', 'Customers', 'Reports & Analytics', 'Documents'].includes(id);
+        return ['Dashboard', 'CRM & Sales', 'Sales Analytics', 'Customers', 'Reports & Analytics', 'Documents'].includes(id);
       case 'Purchase':
         return ['Dashboard', 'Purchase', 'Suppliers', 'Raw Material', 'Documents'].includes(id);
       case 'Production Manager':

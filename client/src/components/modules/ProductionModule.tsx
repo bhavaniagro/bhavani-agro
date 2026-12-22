@@ -101,8 +101,8 @@ export const ProductionModule: React.FC = () => {
     if (!selectedOrder) return;
     completeProductionOrder(selectedOrder.id, Number(entryOutputMT), `Run finished with ${entryLossMT} MT process loss.`);
     setShowLogEntryModal(false);
-    setActiveModule('CRM & Sales');
-    navigate('/sales?tab=analytics');
+    setActiveModule('Sales Analytics');
+    navigate('/sales-analytics');
   };
 
   // Production Order handlers
@@ -450,8 +450,8 @@ export const ProductionModule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            setActiveModule('CRM & Sales');
-                            navigate('/sales?tab=analytics');
+                            setActiveModule('Sales Analytics');
+                            navigate('/sales-analytics');
                           }}
                           className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-semibold cursor-pointer shadow-xs"
                         >
